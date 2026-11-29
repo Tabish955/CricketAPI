@@ -1,9 +1,10 @@
+import { oversPageUrl, parseOversComparison } from './cricinfo-pages.js';
 import { teamAssets } from './team-assets.js';
 import { normalizeEspnDetail, confirmedXI, playerRole } from './espn-detail.js';
 // Public ESPN endpoints observed in scoreboard/header, league scoreboard,
 // summary and standings responses. Recordings are for explicit offline tests only.
 import { DATA_MODE, TTL } from './config.js';
-import { fetchJson, UpstreamError } from './http.js';
+import { fetchText, fetchJson, UpstreamError } from './http.js';
 import { cached } from './cache.js';
 import { resolveFixture } from './fixtures.js';
 
@@ -290,4 +291,16 @@ function getEspnRosters(league, id, statistics = false) {
       if (!Array.isArray(raw.rosters) && !(statistics && raw.header?.competitions)) throw new UpstreamError('ESPN summary rosters missing');
       return { matchId: id, teams: raw.rosters || [], inningsDetails: statistics ? normalizeEspnInningsDetails(raw) : undefined };
     }, statistics ? TTL.liveScore : TTL.squads);
+}
+
+/** Fixed-origin public HTML, using only an exact-event link returned by ESPN. */
+export async function getEspnAnalytics(league, id, date, reads = {}) {
+  const match = await (reads.match || getEspnMatch)(league, id, date);
+  const sourceUrl = oversPageUrl(match.data.upstream, id);
+  const empty = { matchId: id, sourceUrl, innings: [], coverage: 'Over-by-over data unavailable from the published source.' };
+  if (!sourceUrl || DATA_MODE === 'fixtures' && !reads.html) return { data: empty, meta: match.meta };
+  try {
+    const html = reads.html ? await reads.html(sourceUrl) : (await fetchText(sourceUrl, { retries: 0, timeoutMs: 8000 })).text;
+    return { data: parseOversComparison(html, id) || empty, meta: { ...match.meta, analyticsSource: sourceUrl } };
+  } catch { return { data: empty, meta: { ...match.meta, analyticsSource: 'unavailable' } }; }
 }

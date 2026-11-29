@@ -1,4 +1,5 @@
-import { verifiedPlayerPortrait, verifiedCricbuzzPortrait } from './player-portrait.js';
+import { cricinfoImage, parseCricinfoProfile } from './cricinfo-pages.js';
+import { inspectPortrait, verifiedPlayerPortrait, verifiedCricbuzzPortrait } from './player-portrait.js';
 import { playerRole } from './espn-detail.js';
 import { DATA_MODE, TTL } from './config.js';
 import { fetchJson, fetchText, UpstreamError } from './http.js';
@@ -36,7 +37,8 @@ export function normalizeEspnPlayer(raw, id) {
       role: playerRole(a.position?.name), battingStyle: style(a.batStyle), bowlingStyle: style(a.bowlStyle) },
     // Team is provider-published membership, not inferred nationality.
     team: a.team?.id ? { id: String(a.team.id), name: clean(a.team.displayName) } : null,
-    imageUrl: null, biography: null, careerStats: { batting: null, bowling: null },
+    imageUrl: null, biography: null, biographySourceUrl: null, biographyProvider: null,
+    teams: [], teamsCoverage: 'Membership history not supplied; no current/former status is inferred.', careerStats: { batting: null, bowling: null },
     profileUrl: `https://www.cricinfo.com/ci/content/player/${id}.html`,
     careerSourceUrl: null, careerProvider: null, careerPlayerId: null,
     careerUpdatedAt: null,
@@ -59,13 +61,22 @@ export function attachReviewedCareer(player, cb, link) {
 }
 
 /** Injectable reads let tests verify failure behavior without hitting live sources. */
-export async function loadEspnPlayer(id, { readAthlete, readCareer, searchPlayers, readPortrait } = {}) {
+export async function loadEspnPlayer(id, { readAthlete, readCareer, searchPlayers, readPortrait, readCricinfo } = {}) {
   const url = `https://site.web.api.espn.com/apis/common/v3/sports/cricket/200/athletes/${id}`;
   const raw = await (readAthlete ? readAthlete(url) : fetchJson(url, { retries: 0 }).then((r) => r.json));
   const player = normalizeEspnPlayer(raw, id);
   // Portrait failure is independent of personal details and career coverage.
   // Injectable validation keeps offline tests off the network.
   const portrait = verifiedPlayerPortrait(raw, id, readPortrait).catch(() => null);
+  // Independent failure boundaries: page outages never hide the athlete response.
+  const page = (async () => {
+    try {
+      // Offline injected reads never silently trigger a real network read.
+      const html = readCricinfo ? await readCricinfo(player.profileUrl) : readAthlete ? null
+        : (await fetchText(player.profileUrl, { retries: 0, timeoutMs: 8000 })).text;
+      return html ? parseCricinfoProfile(html, player) : null;
+    } catch { return null; }
+  })();
   let fallbackPortrait = null;
   try {
     // Reviewed entries are a fast path, not an eligibility list. Every other
@@ -92,7 +103,26 @@ export async function loadEspnPlayer(id, { readAthlete, readCareer, searchPlayer
     // Search/profile outages must not hide the valid ESPN personal profile.
     player.careerCoverage = 'The career provider is temporarily unavailable. Personal details are from ESPN.';
   }
-  player.imageUrl = await portrait || fallbackPortrait;
+  if (player.biography) {
+    player.biographySourceUrl = player.careerSourceUrl;
+    player.biographyProvider = 'cricbuzz';
+  }
+  const ci = await page;
+  if (ci) {
+    if (ci.biography) {
+      player.biography = ci.biography;
+      player.biographySourceUrl = ci.sourceUrl;
+      player.biographyProvider = 'cricinfo';
+    }
+    player.teams = ci.teams;
+    if (ci.teams.length) player.teamsCoverage = 'Teams listed on the Cricinfo profile; current/former status and dates are not supplied.';
+  }
+  let pagePortrait = null;
+  if (!await portrait && ci?.portraitCandidate && cricinfoImage(ci.portraitCandidate)) {
+    const evidence = await (readPortrait || inspectPortrait)(ci.portraitCandidate);
+    if (evidence.valid) pagePortrait = ci.portraitCandidate;
+  }
+  player.imageUrl = await portrait || pagePortrait || fallbackPortrait;
   return { data: player, meta: { source: 'live', upstream: url, fetchedAt: new Date().toISOString(), cached: false } };
 }
 
