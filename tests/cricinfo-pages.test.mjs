@@ -56,3 +56,22 @@ test('explicit domestic crest is preferred to generic social banner with exact t
   assert.equal(parseTeamLogo(html,{ id:'1669',name:'Delhi' }),null);
   assert.equal(parseTeamLogo(html,{ id:'1668',name:'India' }),null);
 });
+
+import { overObservations } from '../src/over-observations.js';
+import { getEspnAnalytics } from '../src/espn.js';
+const observedMatch = { matchId: '1562356', upstream: '', team1: { id:'2938', name:'Pakistan A' }, team2:{ id:'3590',name:'Sri Lanka A' } };
+const observation = (n, runs, contribution) => ({ team: {id:'2938'}, innings: {number:1,runs,wickets:0}, over: {number:n,complete:true,runs:contribution,wickets:0} });
+test('ESPN completed-over snapshots do not require sums or contiguous commentary', () => {
+  const result = overObservations([{ commentary: { items: [observation(1,4,4), observation(3,13,0), {...observation(4,14,1),over:{number:4,complete:false,runs:1,wickets:0}}] } }],observedMatch);
+  assert.deepEqual(result[0].points.map(p=>p.legalBalls),[6,18]);
+  assert.equal(result[0].points[1].overRuns,0);
+});
+test('analytics bounded feed fallback survives an unavailable page without inventing totals', async () => {
+  const result = await getEspnAnalytics('1562333','1562356',null,{ match: async()=>({data:observedMatch,meta:{}}), page:async page=>{
+    if(page===2) throw Error('outage');
+    return {commentary:{pageCount:2,items:[observation(1,4,4)]}};
+  } });
+  assert.equal(result.data.innings[0].points[0].runs,4);
+  assert.match(result.data.coverage,/1 unavailable/);
+  assert.match(result.data.sourceUrl,/event=1562356/);
+});

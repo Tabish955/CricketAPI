@@ -1,6 +1,11 @@
 import { load } from 'cheerio';
 // Fixed public sources from user/ESPN responses. Build-only diagnostic; no proxy.
-export async function cricinfoSourceEvidence() {
+export async function cricinfoSourceEvidence(base) {
+  if (base) try {
+    const r = await fetch(`${base}/espn/match/1562356/analytics?league=1562333&date=20261129`, { signal: AbortSignal.timeout(45000) });
+    const body = await r.json();
+    console.log('OVER_ANALYTICS_EVIDENCE '+JSON.stringify({ status:r.status, cacheControl:r.headers.get('cache-control'), ...body.result }));
+  } catch(e) { console.log('OVER_ANALYTICS_EVIDENCE '+JSON.stringify({error:e.message})); }
   for (const url of [
     'https://www.cricinfo.com/ci/content/player/253802.html',
     'https://www.cricinfo.com/cricketers/virat-kohli-253802',

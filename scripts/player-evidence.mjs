@@ -13,6 +13,7 @@ export async function verifyPlayerProfiles(base) {
       const row = { id, status: res.status, cacheControl: res.headers.get('cache-control'),
         playerId: p?.playerId, name: p?.name, birthDate: p?.personalInfo?.birthDate,
         careerPlayerId: p?.careerPlayerId, careerSourceUrl: p?.careerSourceUrl,
+        biographyProvider: p?.biographyProvider, teams: p?.teams,
         biographyCharacters: p?.biography?.length || 0,
         biographySha256: p?.biography ? createHash('sha256').update(p.biography).digest('hex') : null,
         batting: p?.careerStats?.batting?.formats || null,

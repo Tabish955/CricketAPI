@@ -52,6 +52,10 @@ export function attachReviewedCareer(player, cb, link) {
   if (!cb.found || String(cb.playerId) !== link.cricbuzzId || cb.publishedPlayerId !== link.cricbuzzId || !allowed(cb.name)
       || player.personalInfo.birthDate !== link.born || cricbuzzBirthDate(cb.personalInfo?.born) !== link.born) return false;
   player.biography = cb.biography;
+  if (Array.isArray(cb.teams)) {
+    player.teams = cb.teams.map(name => ({ provider: 'cb', id: null, name, status: 'unspecified', sourceUrl: link.url }));
+    if (player.teams.length) player.teamsCoverage = 'Teams listed on the verified Cricbuzz profile; current/former status and dates are not supplied.';
+  }
   player.careerStats = cb.careerStats;
   player.careerSourceUrl = link.url;
   player.careerProvider = 'cricbuzz';
@@ -114,7 +118,7 @@ export async function loadEspnPlayer(id, { readAthlete, readCareer, searchPlayer
       player.biographySourceUrl = ci.sourceUrl;
       player.biographyProvider = 'cricinfo';
     }
-    player.teams = ci.teams;
+    if (ci.teams.length) player.teams = ci.teams;
     if (ci.teams.length) player.teamsCoverage = 'Teams listed on the Cricinfo profile; current/former status and dates are not supplied.';
   }
   let pagePortrait = null;

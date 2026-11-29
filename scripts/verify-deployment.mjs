@@ -32,7 +32,7 @@ try {
   // Report optional profile-provider availability separately from asset gates.
   // A career outage must not erase otherwise valid match coverage.
   await verifyPlayerProfiles(base);
-  await cricinfoSourceEvidence();
+  await cricinfoSourceEvidence(base);
   // Inventory the candidate too: production may have nulled these URLs already.
   // Reconfirm exact source references on every build; never resurrect exclusions
   // simply because a previous production payload no longer advertises them.

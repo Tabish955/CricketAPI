@@ -500,6 +500,13 @@ export function parseProfileHtml(html, playerId) {
     portraitCandidate: portrait,
     personalInfo,
     biography: parseProfileBiography(html),
+    // Explicit comma-delimited Teams label on this exact profile, not page links.
+    teams: (() => {
+      const personalSection = /PERSONAL INFORMATION([\s\S]*?)(?:ICC RANKINGS|Related Articles|Batting Career Summary)/i.exec(text)?.[1] || '';
+      const listed = scanLabel(personalSection, ['Teams']);
+      if (!listed || listed.length > 2000) return [];
+      return [...new Set(listed.split(',').map(s => s.trim()).filter(s => s.length >= 2 && s.length <= 100 && /^[\p{L}\p{N} .&'’()/-]+$/u.test(s)))];
+    })(),
     careerStats: parseCareerTables(html),
     careerSourceUrl: `https://www.cricbuzz.com/profiles/${encodeURIComponent(playerId)}/player`,
     // Retrieval is not a guarantee that the provider has updated career totals.

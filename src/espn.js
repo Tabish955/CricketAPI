@@ -1,3 +1,4 @@
+import { overObservations } from './over-observations.js';
 import { oversPageUrl, parseOversComparison } from './cricinfo-pages.js';
 import { teamAssets } from './team-assets.js';
 import { normalizeEspnDetail, confirmedXI, playerRole } from './espn-detail.js';
@@ -297,10 +298,34 @@ function getEspnRosters(league, id, statistics = false) {
 export async function getEspnAnalytics(league, id, date, reads = {}) {
   const match = await (reads.match || getEspnMatch)(league, id, date);
   const sourceUrl = oversPageUrl(match.data.upstream, id);
-  const empty = { matchId: id, sourceUrl, innings: [], coverage: 'Over-by-over data unavailable from the published source.' };
-  if (!sourceUrl || DATA_MODE === 'fixtures' && !reads.html) return { data: empty, meta: match.meta };
-  try {
+  const empty = { matchId: id, sourceUrl: null, innings: [], coverage: 'Over-by-over data unavailable from the published source.' };
+  if (DATA_MODE === 'fixtures' && !reads.html && !reads.page) return { data: empty, meta: match.meta };
+  if (sourceUrl) try {
     const html = reads.html ? await reads.html(sourceUrl) : (await fetchText(sourceUrl, { retries: 0, timeoutMs: 8000 })).text;
-    return { data: parseOversComparison(html, id) || empty, meta: { ...match.meta, analyticsSource: sourceUrl } };
-  } catch { return { data: empty, meta: { ...match.meta, analyticsSource: 'unavailable' } }; }
+    const parsed = parseOversComparison(html, id);
+    if (parsed?.innings.some(i => i.points.length)) return { data: parsed, meta: { ...match.meta, analyticsSource: sourceUrl } };
+  } catch { /* Public HTML may refuse access. Use the public ESPN feed, not a bypass. */ }
+  const endpoint = `${WEB}/apis/site/v2/sports/cricket/${league}/playbyplay?event=${id}&page=1`;
+  const collect = async () => {
+    const readPage = reads.page || (async page => (await fetchJson(endpoint.replace(/page=1$/, `page=${page}`), { retries: 0, timeoutMs: 8000 })).json);
+    try {
+      const first = await readPage(1);
+      const pageCount = first?.commentary?.pageCount;
+      if (!Number.isInteger(pageCount) || pageCount < 1) return { data: empty, meta: match.meta };
+      const pages = [first]; let unavailable = 0;
+      // Bounded load, concurrency eight. Each retained completed over is an
+      // independent published observation, even when other pages are absent.
+      const cap = Math.min(pageCount, 32);
+      for (let start = 2; start <= cap; start += 8) {
+        const batch = Array.from({ length: Math.min(8, cap-start+1) }, (_,i) => start+i);
+        const results = await Promise.all(batch.map(page => readPage(page).catch(() => null)));
+        unavailable += results.filter(p => !p).length; pages.push(...results.filter(Boolean));
+      }
+      const innings = overObservations(pages, match.data);
+      return { data: { matchId: id, sourceUrl: endpoint, innings,
+        coverage: `Published completed-over snapshots from ESPN. ${pages.length}/${pageCount} commentary pages read; ${unavailable} unavailable. Gaps and in-progress overs are not invented.${pageCount > cap ? ' Bounded page limit reached.' : ''}` },
+        meta: { ...match.meta, analyticsSource: endpoint } };
+    } catch { return { data: empty, meta: { ...match.meta, analyticsSource: 'unavailable' } }; }
+  };
+  return reads.page ? collect() : cached(`espn:analytics:${league}:${id}`, 30, collect);
 }
