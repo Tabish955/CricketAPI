@@ -33,3 +33,11 @@ test('Indonesia women and combined national variants map explicitly',()=>{
   for(const [name,code] of [['Malaysia Women','my'],['India A','in'],['Pakistan A','pk'],['Zimbabwe A','zw'],['New Zealand','nz'],['England','gb-eng'],['Scotland','gb-sct'],['Wales','gb-wls'],['Nepal','np'],['United Arab Emirates','ae'],['Afghanistan','af'],['Sri Lanka','lk']]) assert.equal(nationalFlag({name}),`https://flagcdn.com/w40/${code}.png`);
   for(const name of ['West Indies','West Indies Women','WI-A','Indonesia Tigers','Malaysia Region']) assert.equal(nationalFlag({name}),null);
 });
+
+test('additional explicit associate identities do not turn regional clubs into countries', () => {
+  for (const [name,iso] of [['Isle of Man','im'],['Croatia','hr'],['Serbia','rs'],['Bulgaria','bg'],['Slovenia','si'],['Slovakia','sk'],['Türkiye','tr'],['Israel','il']]) {
+    assert.equal(nationalFlag({name}),`https://flagcdn.com/w40/${iso}.png`);
+    assert.equal(nationalFlag({name:`${name} Women`}),`https://flagcdn.com/w40/${iso}.png`);
+  }
+  assert.equal(nationalFlag({name:'Croatia Cricket Club'}),null);
+});

@@ -1,3 +1,4 @@
+import { normalizeEspnEvent } from '../src/espn.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 process.env.DATA_MODE = 'fixtures';
@@ -37,4 +38,12 @@ test('ESPN missing data and invalid parameters fail honestly', async () => {
   assert.equal((await get('/espn/match/1525662?league=24484&date=bad')).status,400);
   assert.equal((await get('/espn/match/999?league=24484')).status,404);
   assert.equal((await get('/espn/match/1525662/squads?league=24484')).status,404);
+});
+
+test('published chase target survives normalization only for matching current innings', () => {
+  const event = {id:'1',competitors:[{team:{id:'3590',displayName:'Sri Lanka A'},score:'38/1 (4.3/50 ov, target 217)',linescores:[{period:2,runs:38,wickets:1,overs:4.3,isBatting:true,isCurrent:1}]}]};
+  const score = normalizeEspnEvent(event).scores[0];
+  assert.equal(score.target,217);assert.equal(score.ballLimit,300);
+  event.competitors[0].score='39/1 (4.4/50 ov, target 217)';
+  assert.equal(normalizeEspnEvent(event).scores[0].target,null);
 });
