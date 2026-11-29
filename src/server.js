@@ -1,4 +1,4 @@
-import { getEspnPlayer } from './espn-player.js';
+import { getEspnPlayer, getEspnPlayerSummary } from './espn-player.js';
 import { sanitizeTeamPayload } from './team-assets.js';
 import { getSportskeedaStandings } from './sportskeeda.js';
 import { getCrexMatches } from './crex.js';
@@ -551,9 +551,9 @@ export async function handler(req, res) {
       return send(res, 200, { success: true, result: r.data, meta: { dataMode: DATA_MODE, source: r.meta } });
     }
 
-    const espnPlayer = path.match(/^\/espn\/player\/([1-9]\d{0,11})$/);
+    const espnPlayer = path.match(/^\/espn\/player\/([1-9]\d{0,11})(\/summary)?$/);
     if (espnPlayer) {
-      const r = await getEspnPlayer(espnPlayer[1]);
+      const r = await (espnPlayer[2] ? getEspnPlayerSummary : getEspnPlayer)(espnPlayer[1]);
       return send(res, 200, { success: true, result: { found: r.data.found, player: r.data }, meta: { dataMode: DATA_MODE, source: r.meta } });
     }
 
