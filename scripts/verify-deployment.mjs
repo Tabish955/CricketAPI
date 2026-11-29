@@ -36,7 +36,7 @@ try {
   // Inventory the candidate too: production may have nulled these URLs already.
   // Reconfirm exact source references on every build; never resurrect exclusions
   // simply because a previous production payload no longer advertises them.
-  const extraPaths=['/espn/match/1562355?league=1562333&date=20261127','/espn/match/1562355/squads?league=1562333&date=20261127','/espn/series/1562333/matches?date=20261127'];
+  const extraPaths=['/espn/match/1543983?league=1543943&date=20261129','/espn/match/1562355?league=1562333&date=20261127','/espn/match/1562355/squads?league=1562333&date=20261127','/espn/series/1562333/matches?date=20261127'];
   const preflight=await auditAssets({base,extraPaths,extraStandings:['/espn/standings/20921']});
   printReport('candidate-before-remediation',preflight);
   const unique=new Map([...baseline.results,...preflight.results].map(r=>[r.url,r]));
