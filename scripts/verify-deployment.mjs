@@ -1,3 +1,4 @@
+import { discoverCricbuzzTeamLogos } from './discover-cricbuzz-team-logos.mjs';
 import { cricinfoSourceEvidence } from './cricinfo-source-evidence.mjs';
 import { verifyPlayerProfiles } from './player-evidence.mjs';
 import {logoCandidates,applyLogoCandidates} from '../src/team-logo-registry.js';
@@ -47,6 +48,12 @@ try {
   for(const row of discovered) console.log('LOGO_DISCOVERY '+JSON.stringify(row));
   const registry=new Map(logoCandidates.map(t=>[`${t.id}:${t.name}`,t]));
   for(const row of discovered.filter(t=>t.url)) registry.set(`${row.id}:${row.name}`,row);
+  const cbDiscovery=await discoverCricbuzzTeamLogos(missingTeams);
+  for(const row of cbDiscovery.diagnostics) console.log('CB_DIRECTORY_EVIDENCE '+JSON.stringify(row));
+  for(const row of cbDiscovery.candidates) {
+    const key=`${row.id}:${row.name}`;
+    if(!registry.has(key) || validations[registry.get(key).url]?.verdict!=='green') registry.set(key,row);
+  }
   const candidates=[...registry.values()];
   for(const row of candidates) {
     if(!validations[row.url]) validations[row.url]={url:row.url,...await inspectAsset(row.url)};
