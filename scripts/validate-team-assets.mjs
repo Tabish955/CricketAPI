@@ -25,7 +25,7 @@ export async function inspectAsset(url, transport = fetch) {
 
 export function extractAssets(value, route, assets = new Map(), leagues = new Map()) {
   if (!value || typeof value !== 'object') return { assets, leagues };
-  for (const field of ['imageUrl','flagUrl']) if (typeof value[field] === 'string' && value[field]) {
+  for (const field of ['imageUrl','flagUrl','flagHighResUrl']) if (typeof value[field] === 'string' && value[field]) {
     const item = assets.get(value[field]) || { url: value[field], ids: [], names: [], routes: [] };
     for (const [key,v] of [['ids',value.id],['names',value.name],['routes',route]]) if (v != null && !item[key].includes(String(v))) item[key].push(String(v));
     assets.set(value[field],item);

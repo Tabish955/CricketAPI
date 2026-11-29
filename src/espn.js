@@ -31,7 +31,15 @@ export function normalizeEspnEvent(event, league = {}) {
   const scores = competitors.flatMap((c) => (c.linescores || [])
     // Non-batting mirrors have the opponent's overs and fictitious zero runs.
     .filter((i) => i.isBatting !== false && i.runs != null)
-    .map((i) => ({ inningsId: i.period, teamId: team(c).id || null, team: team(c).short, score: `${i.runs}/${i.wickets ?? 0}`, overs: text(i.overs), declared: /declared/i.test(i.description || '') })));
+    .map((i) => {
+      // Target/allowance live in the competitor's published score, not linescores.
+      // Join only the exact current innings snapshot; never derive target from a
+      // first-innings total (DLS and revised allocations make that unsafe).
+      const ctx = /^(\d+)\/(\d+)\s*\((\d+(?:\.[0-6])?)\/(\d+) ov, target (\d+)\)$/.exec(c.score || '');
+      const same = ctx && Number(ctx[1]) === i.runs && Number(ctx[2]) === (i.wickets ?? 0) && Number(ctx[3]) === Number(i.overs) && i.isCurrent === 1;
+      return { inningsId: i.period, teamId: team(c).id || null, team: team(c).short, score: `${i.runs}/${i.wickets ?? 0}`, overs: text(i.overs), declared: /declared/i.test(i.description || ''),
+        target: same ? Number(ctx[5]) : null, ballLimit: same ? Number(ctx[4]) * 6 : null };
+    }));
   if (!scores.length) for (const c of competitors) if (c.score) scores.push({ teamId: team(c).id || null, team: team(c).short, score: text(c.score), overs: '' });
   const venue = comp.venue || event.venue || {};
   const leagueId = text(league.id || event.league?.id || event.links?.map((l) => l.href?.match(/series\/(\d+)/)?.[1]).find(Boolean));

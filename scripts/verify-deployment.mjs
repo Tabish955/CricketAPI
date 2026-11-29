@@ -3,7 +3,7 @@ import { verifyPlayerProfiles } from './player-evidence.mjs';
 import {logoCandidates,applyLogoCandidates} from '../src/team-logo-registry.js';
 import {discoverTeamLogos} from './discover-team-logos.mjs';
 import {reportFlagCoverage} from './flag-coverage.mjs';
-import { nationalFlag, flagCandidates } from '../src/national-flags.js';
+import { nationalFlag, flagCandidates, highResFlagCandidates } from '../src/national-flags.js';
 import { inspectAsset } from './validate-team-assets.mjs';
 import { writeFile } from 'node:fs/promises';
 // Build-time only: no public audit endpoint and no credentials in evidence.
@@ -41,7 +41,7 @@ try {
   printReport('candidate-before-remediation',preflight);
   const unique=new Map([...baseline.results,...preflight.results].map(r=>[r.url,r]));
   const validations = Object.fromEntries([...unique.values()].map(r=>[r.url,r]));
-  for (const url of flagCandidates) if (!validations[url]) validations[url]={url,...await inspectAsset(url)};
+  for (const url of [...flagCandidates, ...highResFlagCandidates]) if (!validations[url]) validations[url]={url,...await inspectAsset(url)};
   const missingTeams=preflight.teamReferences.filter(t=>!t.imageUrl || validations[t.imageUrl]?.verdict!=='green');
   const discovered=await discoverTeamLogos(missingTeams);
   for(const row of discovered) console.log('LOGO_DISCOVERY '+JSON.stringify(row));

@@ -45,6 +45,9 @@ export function nationalFlag(team) {
   const iso = identities.get(String(identity || '').trim().toLowerCase());
   return iso ? `https://flagcdn.com/w40/${iso}.png` : null;
 }
+export function nationalFlagHighRes(team) {
+  return nationalFlag(team)?.replace('/w40/', '/w320/') || null;
+}
 export const flagCandidates = [...new Set([...identities.values()])].map(iso=>`https://flagcdn.com/w40/${iso}.png`);
 
 // Diagnostic only: never add a reason field to public API payloads.
@@ -55,3 +58,5 @@ export function flagNullReason(team) {
   if (/\b(Region|Regional|Province|Provincial)\b/i.test(name)) return 'Regional side; no national flag identity';
   return 'No registered national identity (club/county or unmapped name); no inferred flag';
 }
+
+export const highResFlagCandidates = flagCandidates.map(u => u.replace('/w40/', '/w320/'));
