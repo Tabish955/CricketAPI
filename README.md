@@ -232,3 +232,21 @@ ILT20 standings returned `source: live`. PR #4 preview additionally returned
 individual batting/bowling tables and paginated commentary. CREX preview lists
 were verified for all three categories. See `docs/LIVE-VERIFICATION.md` for
 specific evidence and limitations. Build success alone is not data verification.
+
+### Combined current match inventory
+
+`GET /matches/live`, `/matches/recent`, `/matches/upcoming` return the existing
+list envelope with the union of available Cricbuzz, Cricinfo, ESPN and CREX
+inventories. Existing `/cb/*` and `/espn/*` routes are unchanged. Follow each
+returned `detail`/`scorecard` link: IDs are **not interchangeable**. Duplicate IDs
+within one provider are removed; fixtures from different providers remain separate
+(no fuzzy team-name merges). `meta.source.providers` reports partial failures.
+
+ESPN discovery expands numeric league IDs actually returned by its header using
+its existing league scoreboard adapter (six workers, bounded discovery budget).
+This can include non-featured events but is **not a complete historical archive**
+or a guarantee of every worldwide fixture. League failures/time-budget omissions
+are reported. CREX details remain upstream links; unsupported or blocked scorecards,
+commentary and profiles are not synthesized. Fixture mode never performs discovery
+against live networks. Venue capacities that are nonpositive/nonfinite are returned
+as `null` at the public JSON boundary.

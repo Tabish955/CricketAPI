@@ -1,3 +1,4 @@
+import { getMatchInventory } from './match-inventory.js';
 import { getEspnPlayer, getEspnPlayerSummary } from './espn-player.js';
 import { sanitizeTeamPayload } from './team-assets.js';
 import { getSportskeedaStandings } from './sportskeeda.js';
@@ -555,6 +556,12 @@ export async function handler(req, res) {
     if (espnPlayer) {
       const r = await (espnPlayer[2] ? getEspnPlayerSummary : getEspnPlayer)(espnPlayer[1]);
       return send(res, 200, { success: true, result: { found: r.data.found, player: r.data }, meta: { dataMode: DATA_MODE, source: r.meta } });
+    }
+
+    const inventory=path.match(/^\/matches\/(live|recent|upcoming)$/);
+    if(inventory){
+      const r=await getMatchInventory(inventory[1]);
+      return send(res,200,{success:true,result:{found:r.data.length>0,count:r.data.length,matches:r.data.map(m=>presentMatch(m,origin))},meta:{dataMode:DATA_MODE,source:r.meta}});
     }
 
     // --- Public ESPN scoreboard API (IDs are ESPN IDs, not Cricbuzz IDs) ---

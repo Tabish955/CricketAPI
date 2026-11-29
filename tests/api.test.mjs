@@ -235,3 +235,11 @@ test('404 for unknown routes', async () => {
   assert.equal(status, 404);
   assert.equal(body.success, false);
 });
+
+test('combined match endpoint preserves provider detail links and no-store',async()=>{
+ const response=await fetch(`${origin}/matches/live`);
+ assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
+ const body=await response.json();assert.ok(body.result.count>0);
+ assert.ok(body.result.matches.some(m=>m.source==='espn-site' && m.detail.includes('/espn/match/') && m.detail.includes('league=')));
+ assert.ok(body.meta.source.providers.length>=2);
+});
