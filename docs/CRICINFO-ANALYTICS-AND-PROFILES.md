@@ -49,3 +49,23 @@ no decimal-overs division. Existing .6 completion notation remains accepted.
 
 Website source is never committed/pushed with the API. ZIP contains only website
 changes relative to its current ab2bd2a baseline.
+
+## Deployed findings and fallback
+
+Vercel public GETs of both Cricinfo profile formats and the reference comparison
+return 403 Access Denied. The HTML adapter is best-effort, not live-proven.
+Cricbuzz's exact-identity profile supplies a labelled Teams list, retained as
+provider cb, id null (no invented team IDs), unspecified current/former status.
+The website validates that attribution separately from Cricinfo team links.
+
+The accessible ESPN public playbyplay endpoint exposes innings.runs (cumulative),
+innings.wickets and over.runs/wickets (published over totals). Only complete:true
+over observations are retained, never sums of partial commentary. Separate
+period selectors are requested for known innings; pages, time and concurrency
+are bounded. Missing pages are disclosed and gaps are not connected by charts.
+The deployed reference produced 50 Pakistan A over-end observations ending at
+216/9; the second innings had no completed over and is not synthesized.
+
+Static exact-source crest candidates are byte-validated at build time, including
+Delhi and two WBBL teams. Candidates without recorded exact-name source evidence
+were removed even if the image GET succeeded: transport success is not identity.

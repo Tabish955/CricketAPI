@@ -123,8 +123,10 @@ export async function loadEspnPlayer(id, { readAthlete, readCareer, searchPlayer
   }
   let pagePortrait = null;
   if (!await portrait && ci?.portraitCandidate && cricinfoImage(ci.portraitCandidate)) {
-    const evidence = await (readPortrait || inspectPortrait)(ci.portraitCandidate);
-    if (evidence.valid) pagePortrait = ci.portraitCandidate;
+    try {
+      const evidence = await (readPortrait || inspectPortrait)(ci.portraitCandidate);
+      if (evidence.valid) pagePortrait = ci.portraitCandidate;
+    } catch { /* An image outage must not hide the profile or verified fallback. */ }
   }
   player.imageUrl = await portrait || pagePortrait || fallbackPortrait;
   return { data: player, meta: { source: 'live', upstream: url, fetchedAt: new Date().toISOString(), cached: false } };
