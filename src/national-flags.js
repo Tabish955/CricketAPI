@@ -31,6 +31,9 @@ export const countries = {
   sc: ['Seychelles'], ke: ['Kenya','KEN'], ug: ['Uganda','UGA'],
   pg: ['Papua New Guinea','PNG'], hk: ['Hong Kong','HKG'], my: ['Malaysia','MAL'],
   sg: ['Singapore','SGP'], bm: ['Bermuda','BER'], je: ['Jersey','JER'],
+  im: ['Isle of Man','IOM'], hr: ['Croatia','CRO'], rs: ['Serbia','SRB'],
+  bg: ['Bulgaria','BUL'], si: ['Slovenia','SLO'], sk: ['Slovakia','SVK'],
+  tr: ['Turkey','Turkiye','Türkiye','TUR'], il: ['Israel','ISR'],
 };
 const identities = new Map();
 for (const [iso, names] of Object.entries(countries)) for (const name of names) {
