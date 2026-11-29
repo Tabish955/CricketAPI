@@ -307,23 +307,28 @@ export async function getEspnAnalytics(league, id, date, reads = {}) {
   } catch { /* Public HTML may refuse access. Use the public ESPN feed, not a bypass. */ }
   const endpoint = `${WEB}/apis/site/v2/sports/cricket/${league}/playbyplay?event=${id}&page=1`;
   const collect = async () => {
-    const readPage = reads.page || (async page => (await fetchJson(endpoint.replace(/page=1$/, `page=${page}`), { retries: 0, timeoutMs: 8000 })).json);
+    const deadline = Date.now() + 35000;
+    const readPage = reads.page || (async (page, period) => (await fetchJson(endpoint.replace(/page=1$/, `page=${page}`) + `&period=${period}`, { retries: 0, timeoutMs: Math.min(8000, Math.max(1,deadline-Date.now())) })).json);
     try {
-      const first = await readPage(1);
-      const pageCount = first?.commentary?.pageCount;
-      if (!Number.isInteger(pageCount) || pageCount < 1) return { data: empty, meta: match.meta };
-      const pages = [first]; let unavailable = 0;
-      // Bounded load, concurrency eight. Each retained completed over is an
-      // independent published observation, even when other pages are absent.
-      const cap = Math.min(pageCount, 32);
-      for (let start = 2; start <= cap; start += 8) {
-        const batch = Array.from({ length: Math.min(8, cap-start+1) }, (_,i) => start+i);
-        const results = await Promise.all(batch.map(page => readPage(page).catch(() => null)));
-        unavailable += results.filter(p => !p).length; pages.push(...results.filter(Boolean));
+      const periods = [...new Set((match.data.scores || []).map(s=>s.inningsId).filter(p=>Number.isInteger(p) && p > 0 && p <= 8))];
+      if (!periods.length) periods.push(1);
+      const pages = []; let unavailable = 0, totalPages = 0;
+      const cap = Math.min(32, Math.floor(48/periods.length));
+      for (const period of periods) {
+        if (Date.now() >= deadline) { unavailable++; continue; }
+        const first = await readPage(1,period).catch(()=>null);
+        const pageCount = first?.commentary?.pageCount;
+        if (!Number.isInteger(pageCount) || pageCount < 1) { unavailable++; continue; }
+        totalPages += pageCount; pages.push(first);
+        for (let start = 2; start <= Math.min(pageCount,cap) && Date.now() < deadline; start += 8) {
+          const batch = Array.from({ length: Math.min(8, Math.min(pageCount,cap)-start+1) }, (_,i) => start+i);
+          const results = await Promise.all(batch.map(page => readPage(page,period).catch(() => null)));
+          unavailable += results.filter(p => !p).length; pages.push(...results.filter(Boolean));
+        }
       }
       const innings = overObservations(pages, match.data);
       return { data: { matchId: id, sourceUrl: endpoint, innings,
-        coverage: `Published completed-over snapshots from ESPN. ${pages.length}/${pageCount} commentary pages read; ${unavailable} unavailable. Gaps and in-progress overs are not invented.${pageCount > cap ? ' Bounded page limit reached.' : ''}` },
+        coverage: `Published completed-over snapshots from ESPN. ${pages.length}/${totalPages} commentary pages read across ${periods.length} innings; ${unavailable} unavailable. Gaps and in-progress overs are not invented.${totalPages > pages.length ? ' Bounded load or missing pages; coverage is partial.' : ''}` },
         meta: { ...match.meta, analyticsSource: endpoint } };
     } catch { return { data: empty, meta: { ...match.meta, analyticsSource: 'unavailable' } }; }
   };

@@ -75,3 +75,13 @@ test('analytics bounded feed fallback survives an unavailable page without inven
   assert.match(result.data.coverage,/1 unavailable/);
   assert.match(result.data.sourceUrl,/event=1562356/);
 });
+test('each known innings requests its own ESPN period, rather than repeating innings one', async () => {
+  const requested=[];
+  const result=await getEspnAnalytics('1562333','1562356',null,{ match:async()=>({data:{...observedMatch,scores:[{inningsId:2},{inningsId:1}]},meta:{}}),page:async(page,period)=>{
+    requested.push(period);
+    const p=observation(1,4,4);p.innings.number=period;p.team.id=period===2?'3590':'2938';
+    return {commentary:{pageCount:1,items:[p]}};
+  }});
+  assert.deepEqual(requested,[2,1]);
+  assert.deepEqual(result.data.innings.map(i=>i.team),['Pakistan A','Sri Lanka A']);
+});
