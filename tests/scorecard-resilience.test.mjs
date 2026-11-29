@@ -34,3 +34,11 @@ test('summary innings not present in scoreboard totals are retained without fabr
   assert.equal(withTotals[0].score, '186/4');
   assert.equal(withTotals.length, 2);
 });
+test('summary venue augments scoreboard match without replacing its score snapshot', async()=>{
+ const r=await getEspnMatch('1557442','1557451',undefined,false,{
+   series:async()=>({data:[{matchId:'1557451',team1:{id:'1'},team2:{id:'2'},venue:{ground:'Old ground',city:'',country:''},scores:[{score:'100/2'}]}],meta:{}}),
+   summary:async()=>({data:{header:{id:'1557451'},gameInfo:{venue:{fullName:'Published ground',address:{city:'Doha',country:'Qatar'},capacity:13000}}},meta:{}}),
+ });
+ assert.equal(r.data.venue.city,'Doha');assert.equal(r.data.venue.capacity,13000);
+ assert.equal(r.data.venue.ground,'Published ground');assert.equal(r.data.scores[0].score,'100/2');
+});

@@ -23,6 +23,8 @@ export function parseCrexSchedule(html) {
     if (!matchId) continue;
     const teams = card.find('div.team-info').toArray().map((t) => ({
       name: clean($(t).find('span.team-name').text()),
+      publishedName: clean($(t).find('img[alt]').first().attr('alt')),
+      image: $(t).find('img').first().attr('src') || $(t).find('img').first().attr('data-src'),
       score: clean($(t).find('span.team-score').text()),
       overs: clean($(t).find('span.total-overs').text()),
     })).filter((t) => t.name);
@@ -36,7 +38,14 @@ export function parseCrexSchedule(html) {
       : result.hasClass('live') || card.find('span.liveTag').length || /^live$/i.test(note) ? 'live' : start ? 'upcoming' : null;
     // Unknown markup/status is not a scheduled match by default.
     if (!category) continue;
-    const team = (t) => ({ id: '', name: t.name, short: t.name });
+    const team = (t) => {
+      let imageUrl=null;
+      try {
+        const u=new globalThis.URL(t.image,URL);
+        if(t.publishedName && u.origin==='https://cricketvectors.akamaized.net' && !u.search && !u.hash && /^\/Teams\/[a-z0-9]+\.png$/i.test(u.pathname))imageUrl=u.href;
+      }catch{}
+      return {id:'',name:t.publishedName || t.name,short:t.name,imageUrl};
+    };
     matches.set(matchId, {
       matchId, teams: `${teams[0].name} vs ${teams[1].name}`, team1: team(teams[0]), team2: team(teams[1]),
       scores: teams.filter((t) => /\d/.test(t.score)).map((t) => ({ team: t.name, score: t.score, overs: t.overs })),

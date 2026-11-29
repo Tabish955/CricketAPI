@@ -149,6 +149,7 @@ export function normalizeModernMatchInfo(info, matchScore, extra = {}) {
       ground: str(venue.ground),
       city: str(venue.city),
       country: str(venue.country),
+      capacity: venue.capacity ?? null,
     },
     scores,
     source: 'cricbuzz-modern',

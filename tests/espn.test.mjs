@@ -40,10 +40,13 @@ test('ESPN missing data and invalid parameters fail honestly', async () => {
   assert.equal((await get('/espn/match/1525662/squads?league=24484')).status,404);
 });
 
-test('published chase target survives normalization only for matching current innings', () => {
+test('published chase snapshot stays atomic when linescore lags a ball', () => {
   const event = {id:'1',competitors:[{team:{id:'3590',displayName:'Sri Lanka A'},score:'38/1 (4.3/50 ov, target 217)',linescores:[{period:2,runs:38,wickets:1,overs:4.3,isBatting:true,isCurrent:1}]}]};
   const score = normalizeEspnEvent(event).scores[0];
   assert.equal(score.target,217);assert.equal(score.ballLimit,300);
   event.competitors[0].score='39/1 (4.4/50 ov, target 217)';
+  const updated=normalizeEspnEvent(event).scores[0];
+  assert.equal(updated.target,217);assert.equal(updated.score,'39/1');assert.equal(updated.overs,'4.4');
+  event.competitors[0].linescores[0].isCurrent=0;
   assert.equal(normalizeEspnEvent(event).scores[0].target,null);
 });
