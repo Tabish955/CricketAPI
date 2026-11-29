@@ -64,10 +64,28 @@ export function attachReviewedCareer(player, cb, link) {
   return true;
 }
 
+// Share athlete metadata across lightweight portraits and full career requests.
+async function readAthleteMetadata(url) {
+  const r=await cached(`espn:athlete:${url}`, 3600, async()=>({data:(await fetchJson(url,{retries:0,timeoutMs:6000})).json,meta:{}}));
+  return r.data;
+}
+export async function loadEspnPlayerSummary(id, {readAthlete=readAthleteMetadata,readPortrait}={}) {
+  const url=`https://site.web.api.espn.com/apis/common/v3/sports/cricket/200/athletes/${id}`;
+  const raw=await readAthlete(url);
+  const player=normalizeEspnPlayer(raw,id);
+  player.imageUrl=await verifiedPlayerPortrait(raw,id,readPortrait).catch(()=>null);
+  return {data:player,meta:{source:'live',upstream:url,fetchedAt:new Date().toISOString(),cached:false}};
+}
+export async function getEspnPlayerSummary(id) {
+  if (!/^[1-9]\d{0,11}$/.test(id)) throw new UpstreamError('invalid ESPN player ID',{status:400});
+  if(DATA_MODE==='fixtures')return getEspnPlayer(id);
+  return cached(`espn:player-summary:${id}`,300,()=>loadEspnPlayerSummary(id));
+}
+
 /** Injectable reads let tests verify failure behavior without hitting live sources. */
 export async function loadEspnPlayer(id, { readAthlete, readCareer, searchPlayers, readPortrait, readCricinfo } = {}) {
   const url = `https://site.web.api.espn.com/apis/common/v3/sports/cricket/200/athletes/${id}`;
-  const raw = await (readAthlete ? readAthlete(url) : fetchJson(url, { retries: 0 }).then((r) => r.json));
+  const raw = await (readAthlete ? readAthlete(url) : readAthleteMetadata(url));
   const player = normalizeEspnPlayer(raw, id);
   // Portrait failure is independent of personal details and career coverage.
   // Injectable validation keeps offline tests off the network.

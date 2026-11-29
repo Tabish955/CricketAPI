@@ -36,3 +36,18 @@ endpoints are used.
 No source of verified shot coordinates/control metadata has been established.
 The website removes nonfunctional chart notices rather than claiming to provide
 wagon wheels or pitch maps; real scoring summaries remain available.
+
+## Lightweight player identity / portrait loading
+
+`GET /espn/player/:id/summary` returns the existing player envelope/personal
+identity shape with a transport-verified ESPN portrait, without requesting
+career pages or name/DOB discovery. Optional biography/career fields are null,
+not substituted. The original full profile endpoint is unchanged. Metadata and
+portrait evidence are shared through single-flight caches. The website's visible
+avatars use this lightweight route and share its query cache with the progressive
+profile view; biography and career tables load independently on the profile page.
+
+Website layout follow-up: hoist the featured team-row component so score updates
+do not remount loaded images; reserve a fixed rectangular badge slot across all
+fallback candidates; keep score context below the total; show an explicit Venue
+details section above toss/officials. No missing capacity/pitch/weather is invented.
