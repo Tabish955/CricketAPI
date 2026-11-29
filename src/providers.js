@@ -181,6 +181,7 @@ export async function getModernMatchDetail(matchId) {
             ground: str(venue.ground),
             city: str(venue.city),
             country: str(venue.country),
+      capacity: venue.capacity ?? null,
             timezone: '',
             lat: '',
             long: '',

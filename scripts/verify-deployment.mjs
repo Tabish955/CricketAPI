@@ -1,3 +1,4 @@
+import { discoverCrexTeamLogos } from './discover-crex-team-logos.mjs';
 import { discoverCricbuzzTeamLogos } from './discover-cricbuzz-team-logos.mjs';
 import { cricinfoSourceEvidence } from './cricinfo-source-evidence.mjs';
 import { verifyPlayerProfiles } from './player-evidence.mjs';
@@ -53,6 +54,14 @@ try {
   for(const row of cbDiscovery.candidates) {
     const key=`${row.id}:${row.name}`;
     if(!registry.has(key) || validations[registry.get(key).url]?.verdict!=='green') registry.set(key,row);
+  }
+  const crexDiscovery=await discoverCrexTeamLogos(missingTeams);
+  for(const row of crexDiscovery.diagnostics) console.log('CREX_DIRECTORY_EVIDENCE '+JSON.stringify(row));
+  for(const row of crexDiscovery.candidates) {
+    const key=`${row.id}:${row.name}`;
+    const previous=registry.get(key);
+    if(previous && !validations[previous.url]) validations[previous.url]={url:previous.url,...await inspectAsset(previous.url)};
+    if(!previous || validations[previous.url]?.verdict!=='green') registry.set(key,row);
   }
   const candidates=[...registry.values()];
   for(const row of candidates) {

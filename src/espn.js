@@ -32,13 +32,17 @@ export function normalizeEspnEvent(event, league = {}) {
     // Non-batting mirrors have the opponent's overs and fictitious zero runs.
     .filter((i) => i.isBatting !== false && i.runs != null)
     .map((i) => {
-      // Target/allowance live in the competitor's published score, not linescores.
-      // Join only the exact current innings snapshot; never derive target from a
-      // first-innings total (DLS and revised allocations make that unsafe).
+      // A current competitor score is a complete published chase snapshot.
+      // Linescores can lag it by a ball; use score/overs/target atomically rather
+      // than dropping RRR or joining a new target to an old innings total.
       const ctx = /^(\d+)\/(\d+)\s*\((\d+(?:\.[0-6])?)\/(\d+) ov, target (\d+)\)$/.exec(c.score || '');
-      const same = ctx && Number(ctx[1]) === i.runs && Number(ctx[2]) === (i.wickets ?? 0) && Number(ctx[3]) === Number(i.overs) && i.isCurrent === 1;
-      return { inningsId: i.period, teamId: team(c).id || null, team: team(c).short, score: `${i.runs}/${i.wickets ?? 0}`, overs: text(i.overs), declared: /declared/i.test(i.description || ''),
-        target: same ? Number(ctx[5]) : null, ballLimit: same ? Number(ctx[4]) * 6 : null };
+      const current = ctx && (i.isCurrent === 1 || i.isCurrent === true)
+        && Number(i.period) === Math.max(...(c.linescores || []).map(l=>Number(l.period)||0))
+        && Number(ctx[2]) <= 10 && Number(ctx[4]) > 0;
+      return { inningsId: i.period, teamId: team(c).id || null, team: team(c).short,
+        score: current ? `${ctx[1]}/${ctx[2]}` : `${i.runs}/${i.wickets ?? 0}`,
+        overs: current ? ctx[3] : text(i.overs), declared: /declared/i.test(i.description || ''),
+        target: current ? Number(ctx[5]) : null, ballLimit: current ? Number(ctx[4]) * 6 : null };
     }));
   if (!scores.length) for (const c of competitors) if (c.score) scores.push({ teamId: team(c).id || null, team: team(c).short, score: text(c.score), overs: '' });
   const venue = comp.venue || event.venue || {};
@@ -50,7 +54,7 @@ export function normalizeEspnEvent(event, league = {}) {
     status: text(status.summary || status.longSummary || status.type?.detail || event.summary),
     stateTitle: text(status.type?.description), format: text(event.class?.generalClassCard),
     startDate: timestamp(event.date || event.startDate), endDate: timestamp(event.endDate),
-    venue: { ground: text(venue.fullName || event.location), city: text(venue.address?.city), country: text(venue.address?.country) },
+    venue: { ground: text(venue.fullName || event.location), city: text(venue.address?.city), country: text(venue.address?.country), capacity: venue.capacity ?? null },
     scores: scores.sort((a,b) => (a.inningsId || 0) - (b.inningsId || 0)),
     playerOfTheMatch: (status.featuredAthletes || []).filter((a) => a.abbreviation === 'POTM').map((a) => a.athlete?.displayName || a.athlete?.name),
     upstream: event.links?.find((l) => l.rel?.includes('summary'))?.href || event.link || '',
@@ -124,16 +128,19 @@ export async function getEspnMatch(league, id, date, squads = false, reads = {})
     if (!match) throw new UpstreamError('match not found in league scoreboard or identity-checked summary; supply date=YYYYMMDD for historical matches', { status: 404 });
   }
   let details = { toss: null, officials: null, pitch: null };
+  let publishedVenue = null;
   let detailMeta;
   try {
     const s = await summary();
     details = normalizeEspnDetail(s.data, [match.team1, match.team2]);
+    const v=s.data.gameInfo?.venue;
+    if(v) publishedVenue={ground:text(v.fullName),city:text(v.address?.city),country:text(v.address?.country),capacity:v.capacity ?? null};
     detailMeta = s.meta;
   } catch (err) {
     if (!(err instanceof UpstreamError)) throw err;
     detailMeta = { source: 'unavailable', error: err.message };
   }
-  return { data: { ...match, ...details }, meta: { ...result.meta, detail: detailMeta } };
+  return { data: { ...match, ...details, venue: { ...match.venue, ...(publishedVenue ? Object.fromEntries(Object.entries(publishedVenue).filter(([,v])=>v!=null && v!=='')) : {}) } }, meta: { ...result.meta, detail: detailMeta } };
 }
 export function normalizeEspnStandings(raw, league) {
   const groups = [];
