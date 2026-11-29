@@ -672,7 +672,7 @@ export async function getCricinfoMatch(seriesId, matchId) {
   });
 }
 
-function cricinfoMatch(m) {
+export function cricinfoMatch(m) {
   const team = (t = {}) => ({ id: String(t.team?.id || ''), name: t.team?.name || '', short: t.team?.abbreviation || t.team?.name || '' });
   const category = ({ LIVE: 'live', FINISHED: 'recent', RESULT: 'recent', SCHEDULED: 'upcoming', FIXTURE: 'upcoming' })[m.stage] || 'upcoming';
   const team1 = team(m.teams?.[0]), team2 = team(m.teams?.[1]);

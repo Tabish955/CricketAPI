@@ -41,7 +41,7 @@ test('discovery deduplicates URLs, uses returned ESPN league not team IDs', () =
 });
 test('audit gate rejects incomplete discovery and cannot pass on an empty inventory',async()=>{
   const missing=await auditAssets({base:'https://example.org',transport:async()=>{throw Error('network')}});
-  assert.equal(missing.passed,false); assert.equal(missing.counts.discoveryFailures,11);
+  assert.equal(missing.passed,false); assert.equal(missing.counts.discoveryFailures,14);
   const empty=await auditAssets({base:'https://example.org',transport:async()=>new Response(JSON.stringify({success:true,result:{matches:[]}}))});
   assert.equal(empty.passed,false);
 });
@@ -51,7 +51,7 @@ test('candidate audit traverses discovered standings and exposes green/red/unkno
     if(String(url).includes('/standings/')) return new Response(JSON.stringify({success:true,result:{groups:[{entries:[{team:{id:'2',imageUrl:'https://cdn.example/2'}}]}]}}));
     return new Response(JSON.stringify({success:true,result:{matches:[{detail:'https://example.org/espn/match/1?league=8661',team1:{id:'1',imageUrl:'https://cdn.example/1'}}]}}));
   }});
-  assert.equal(r.passed,true); assert.equal(r.counts.green,2); assert.equal(r.routes.length,12);
+  assert.equal(r.passed,true); assert.equal(r.counts.green,2); assert.equal(r.routes.length,15);
 });
 
 test('HTTP boundary returns remediated assets and JSON errors with explicit no-store',async()=>{

@@ -67,6 +67,7 @@ export async function auditAssets({ base, transport = fetch, extraStandings = []
     } catch (err) { routes.push({ path, ok:false, error:err.message }); }
   }
   // Serial discovery and small asset batches avoid cold-start/provider bursts.
+  for (const kind of ['live','recent','upcoming']) await discover(`/matches/${kind}`);
   for (const provider of ['cb','espn','crex']) for (const kind of ['live','recent','upcoming']) await discover(`/${provider}/${kind}`);
   for (const path of ['/cricinfo/current','/cricinfo/live']) await discover(path);
   for (const path of extraPaths) await discover(path);

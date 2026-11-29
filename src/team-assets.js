@@ -40,6 +40,9 @@ export function sanitizeTeamPayload(value) {
   if (out.teamId != null && typeof out.teamName === 'string' && (Array.isArray(out.players) || Array.isArray(out.squad))) {
     out.flagUrl = allowed(nationalFlag({name:out.teamName}));
   }
+  if (out.venue && typeof out.venue==='object' && Object.hasOwn(out.venue,'capacity')) {
+    const n=Number(out.venue.capacity);out.venue.capacity=Number.isFinite(n)&&n>0?n:null;
+  }
   if (Array.isArray(out.scores)) {
     const teams = [out.team1, out.team2].filter(Boolean);
     out.scores = out.scores.map((score) => {
