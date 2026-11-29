@@ -1,9 +1,11 @@
+import { overObservations } from './over-observations.js';
+import { oversPageUrl, parseOversComparison } from './cricinfo-pages.js';
 import { teamAssets } from './team-assets.js';
 import { normalizeEspnDetail, confirmedXI, playerRole } from './espn-detail.js';
 // Public ESPN endpoints observed in scoreboard/header, league scoreboard,
 // summary and standings responses. Recordings are for explicit offline tests only.
 import { DATA_MODE, TTL } from './config.js';
-import { fetchJson, UpstreamError } from './http.js';
+import { fetchText, fetchJson, UpstreamError } from './http.js';
 import { cached } from './cache.js';
 import { resolveFixture } from './fixtures.js';
 
@@ -290,4 +292,45 @@ function getEspnRosters(league, id, statistics = false) {
       if (!Array.isArray(raw.rosters) && !(statistics && raw.header?.competitions)) throw new UpstreamError('ESPN summary rosters missing');
       return { matchId: id, teams: raw.rosters || [], inningsDetails: statistics ? normalizeEspnInningsDetails(raw) : undefined };
     }, statistics ? TTL.liveScore : TTL.squads);
+}
+
+/** Fixed-origin public HTML, using only an exact-event link returned by ESPN. */
+export async function getEspnAnalytics(league, id, date, reads = {}) {
+  const match = await (reads.match || getEspnMatch)(league, id, date);
+  const sourceUrl = oversPageUrl(match.data.upstream, id);
+  const empty = { matchId: id, sourceUrl: null, innings: [], coverage: 'Over-by-over data unavailable from the published source.' };
+  if (DATA_MODE === 'fixtures' && !reads.html && !reads.page) return { data: empty, meta: match.meta };
+  if (sourceUrl) try {
+    const html = reads.html ? await reads.html(sourceUrl) : (await fetchText(sourceUrl, { retries: 0, timeoutMs: 8000 })).text;
+    const parsed = parseOversComparison(html, id);
+    if (parsed?.innings.some(i => i.points.length)) return { data: parsed, meta: { ...match.meta, analyticsSource: sourceUrl } };
+  } catch { /* Public HTML may refuse access. Use the public ESPN feed, not a bypass. */ }
+  const endpoint = `${WEB}/apis/site/v2/sports/cricket/${league}/playbyplay?event=${id}&page=1`;
+  const collect = async () => {
+    const deadline = Date.now() + 35000;
+    const readPage = reads.page || (async (page, period) => (await fetchJson(endpoint.replace(/page=1$/, `page=${page}`) + `&period=${period}`, { retries: 0, timeoutMs: Math.min(8000, Math.max(1,deadline-Date.now())) })).json);
+    try {
+      const periods = [...new Set((match.data.scores || []).map(s=>s.inningsId).filter(p=>Number.isInteger(p) && p > 0 && p <= 8))];
+      if (!periods.length) periods.push(1);
+      const pages = []; let unavailable = 0, totalPages = 0;
+      const cap = Math.min(32, Math.floor(48/periods.length));
+      for (const period of periods) {
+        if (Date.now() >= deadline) { unavailable++; continue; }
+        const first = await readPage(1,period).catch(()=>null);
+        const pageCount = first?.commentary?.pageCount;
+        if (!Number.isInteger(pageCount) || pageCount < 1) { unavailable++; continue; }
+        totalPages += pageCount; pages.push(first);
+        for (let start = 2; start <= Math.min(pageCount,cap) && Date.now() < deadline; start += 8) {
+          const batch = Array.from({ length: Math.min(8, Math.min(pageCount,cap)-start+1) }, (_,i) => start+i);
+          const results = await Promise.all(batch.map(page => readPage(page,period).catch(() => null)));
+          unavailable += results.filter(p => !p).length; pages.push(...results.filter(Boolean));
+        }
+      }
+      const innings = overObservations(pages, match.data);
+      return { data: { matchId: id, sourceUrl: endpoint, innings,
+        coverage: `Published completed-over snapshots from ESPN. ${pages.length}/${totalPages} commentary pages read across ${periods.length} innings; ${unavailable} unavailable. Gaps and in-progress overs are not invented.${totalPages > pages.length ? ' Bounded load or missing pages; coverage is partial.' : ''}` },
+        meta: { ...match.meta, analyticsSource: endpoint } };
+    } catch { return { data: empty, meta: { ...match.meta, analyticsSource: 'unavailable' } }; }
+  };
+  return reads.page ? collect() : cached(`espn:analytics:${league}:${id}`, 30, collect);
 }

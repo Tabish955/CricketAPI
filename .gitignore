@@ -3,3 +3,5 @@
 node_modules/
 .env
 .env.*
+# Website ZIP deliveries stay outside API source control.
+deliverables/

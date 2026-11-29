@@ -7,11 +7,24 @@ export function parseTeamLogo(html,team,pageUrl) {
   const title=$('meta[property="og:title"]').attr('content') || $('title').text();
   const image=$('meta[property="og:image"]').attr('content');
   try {
-    const page=new URL(canonical || pageUrl), url=new URL(image);
+    const page=new URL(canonical || pageUrl), url=new URL(image || 'https://invalid.test/');
     const normalize=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
     if(!['www.espncricinfo.com','www.cricinfo.com'].includes(page.hostname) || !page.pathname.endsWith('-'+team.id)) return null;
     // Require canonical identity + full team name, not a generic cricket page.
     if(!canonical || !normalize(title).includes(normalize(team.name))) return null;
+    // Team pages often publish a social banner unrelated to the crest. Prefer
+    // their explicitly named logo, not a random first image or social artwork.
+    const explicit=$('img').toArray().map(img=>({
+      alt:normalize($(img).attr('alt')), src:$(img).attr('src') || $(img).attr('data-src') || ''
+    })).find(img=>[normalize(team.name)+' logo',normalize(team.name)+' team logo',normalize(team.name)+' flag team logo',normalize(team.name)+' flag'].includes(img.alt));
+    if(explicit) {
+      try {
+        const asset=new URL(explicit.src);
+        if(asset.protocol==='https:' && !asset.username && !asset.password && !asset.port && !asset.hash
+          && ['img1.hscicdn.com','img2.hscicdn.com','img3.hscicdn.com'].includes(asset.hostname)
+          && asset.pathname.includes('/lsci/db/PICTURES/')) return {id:String(team.id),name:team.name,url:asset.href,source:page.href};
+      } catch { /* continue the existing stricter social-image check */ }
+    }
     if(url.protocol!=='https:' || !['img1.hscicdn.com','img2.hscicdn.com','img3.hscicdn.com'].includes(url.hostname)) return null;
     if(!url.pathname.includes('/lsci/db/PICTURES/')) return null;
     // A social preview alone could be generic artwork. Require an identity-

@@ -2,7 +2,7 @@ import { getEspnPlayer } from './espn-player.js';
 import { sanitizeTeamPayload } from './team-assets.js';
 import { getSportskeedaStandings } from './sportskeeda.js';
 import { getCrexMatches } from './crex.js';
-import { getEspnMatches, getEspnSeries, getEspnMatch, getEspnStandings, getEspnScorecard, getEspnCommentary, normalizeEspnSquads } from './espn.js';
+import { getEspnAnalytics, getEspnMatches, getEspnSeries, getEspnMatch, getEspnStandings, getEspnScorecard, getEspnCommentary, normalizeEspnSquads } from './espn.js';
 // CricketAPI — zero-dependency Node HTTP server.
 // Route surface mirrors the reference CricBuzz proxy API and adds the extra
 // upstreams we reverse-engineered (legacy mapps API, ESPNcricinfo).
@@ -563,7 +563,7 @@ export async function handler(req, res) {
       const list = path.match(/^\/espn\/(live|recent|upcoming)$/);
       const series = path.match(/^\/espn\/series\/(\d+)\/matches$/);
       const standings = path.match(/^\/espn\/standings\/(\d+)$/);
-      const match = path.match(/^\/espn\/match\/(\d+)(?:\/(scorecard|squads|commentary))?$/);
+      const match = path.match(/^\/espn\/match\/(\d+)(?:\/(scorecard|squads|commentary|analytics))?$/);
       if (list) {
         r = await getEspnMatches(list[1]);
         result = { found: r.data.length > 0, count: r.data.length, matches: r.data.map((m) => presentMatch(m, origin)) };
@@ -576,7 +576,10 @@ export async function handler(req, res) {
       } else if (match) {
         if (!/^\d+$/.test(q.get('league') || '')) return fail(res, 400, { message: 'league query parameter is required (numeric ESPN league ID)' });
         if (q.has('date') && !/^\d{8}$/.test(q.get('date'))) return fail(res, 400, { message: 'date must be YYYYMMDD' });
-        if (match[2] === 'commentary') {
+        if (match[2] === 'analytics') {
+          r = await getEspnAnalytics(q.get('league'), match[1], q.get('date'));
+          result = r.data;
+        } else if (match[2] === 'commentary') {
           if (q.has('page') && !/^[1-9]\d{0,3}$/.test(q.get('page'))) return fail(res, 400, { message: 'page must be an integer from 1 to 9999' });
           r = await getEspnCommentary(q.get('league'), match[1], Number(q.get('page') || 1));
           result = { matchId: match[1], ...r.data };
