@@ -1,5 +1,5 @@
 import {crexResearch} from './crex-research.mjs';
-await crexResearch();
+await crexResearch().catch(e=>console.log('CREX_RESEARCH_ERROR '+e.message));
 import {matchSourceEvidence} from './match-source-evidence.mjs';
 await matchSourceEvidence();
 import { discoverCrexTeamLogos } from './discover-crex-team-logos.mjs';
