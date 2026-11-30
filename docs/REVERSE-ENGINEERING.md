@@ -316,3 +316,33 @@ that ignores the query is rejected rather than displaying its current table
 under a historical label. Historical season availability is source-dependent.
 The website's league-name suggestions currently cover competitions discovered
 in its current match-list window, not an exhaustive historical catalogue.
+
+## Year-based archive discovery (PR24)
+
+`GET /competitions/archive/:year` follows the public Cricbuzz archive for that
+calendar year, extracting published name/date-span links, excluding sidebar
+fixtures. `GET /competitions/cb/:id/standings?year=YYYY` first requires membership
+in that archive, resolves its published series slug, and reads identity-matched
+`pointsTableData` JSON from the public points-table page. It retains all groups,
+zeros, and signed NRR strings. Archive year is not relabelled as season; series
+names retain the source's season. Cache: archive 1 hour, table 5 minutes.
+
+Live candidate verification: 2024 has 252 entries; 2010 has 84. IPL2024/7607
+returns 10 teams; first row KKR, P14 W9 L3 NR2 Pts20 NRR+1.428. This is broader
+than fixture-window discovery, NOT a claim every entry has a table or every
+historical league is covered. No guessed ESPN/CB ID crosswalk is used.
+
+Additional research: ESPN `/apis/v2/sports/cricket/8048/standings?season=2024`
+confirms 2024 and lists seasons 2008–2026 but returns empty children. Season
+confirmation alone therefore does not establish actual table availability.
+Cricinfo trophy records provide historical series/results links, not a complete
+standings catalogue. CREX `/series` exposes a calendar/month view; no complete
+historical archive endpoint has been established here. Existing ESPN standings
+remain available separately; the new archive table adapter is Cricbuzz-only.
+
+Current user-reported scorecard 404 has not been reproduced without its exact
+match URL. Both 165363 and 178611 pass candidate live HTTP checks; the production
+website proxy also returned populated innings for 178611. Do not declare universal
+scorecard recovery. Fallback errors now preserve primary public-page failures
+rather than replacing them with obsolete endpoint 404s; website errors expose
+the same-origin request path and server error message to make diagnosis possible.
