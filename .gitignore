@@ -9,3 +9,20 @@ deliverables/
 # Local website working copy
 website-work/
 research/
+
+# Private audits, credentials, local build and editor artifacts
+AUDIT.md
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+.vercel/
+coverage/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.zip

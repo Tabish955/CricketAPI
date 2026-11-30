@@ -13,6 +13,7 @@ import { getEspnAnalytics, getEspnMatches, getEspnSeries, getEspnMatch, getEspnS
 // upstreams we reverse-engineered (legacy mapps API, ESPNcricinfo).
 
 import http from 'node:http';
+import { readBoundedBody } from './response-body.js';
 import { PORT, DATA_MODE, IMG_ALLOWLIST, IMG_MAX_BYTES, UPSTREAM_TIMEOUT_MS } from './config.js';
 import {
   getCricbuzzMatches,
@@ -420,31 +421,35 @@ async function handleImg(req, res, q) {
   } catch {
     return fail(res, 400, { message: 'u is not a valid URL' });
   }
-  if (target.protocol !== 'https:' && target.protocol !== 'http:') {
-    return fail(res, 400, { message: 'only http(s) images are allowed' });
+  if (target.protocol !== 'https:' || target.username || target.password || target.port || target.hash) {
+    return fail(res, 400, { message: 'only standard HTTPS image URLs are allowed' });
   }
   if (!IMG_ALLOWLIST.has(target.hostname)) {
     return fail(res, 403, { message: `host not allowlisted: ${target.hostname}` });
   }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
-    const upstream = await fetch(target, { signal: controller.signal, redirect: 'follow' });
-    clearTimeout(timer);
+    // Never follow a redirect outside the reviewed public CDN host.
+    const upstream = await fetch(target, { signal: controller.signal, redirect: 'error' });
     if (!upstream.ok) return fail(res, 502, { message: `image upstream HTTP ${upstream.status}` });
     const type = upstream.headers.get('content-type') || 'application/octet-stream';
     if (!type.startsWith('image/')) return fail(res, 502, { message: `not an image: ${type}` });
-    const buf = Buffer.from(await upstream.arrayBuffer());
-    if (buf.length > IMG_MAX_BYTES) return fail(res, 502, { message: 'image too large' });
+    const buf = await readBoundedBody(upstream, IMG_MAX_BYTES);
+    if (!buf.length) return fail(res, 502, { message: 'empty image' });
     res.writeHead(200, {
       'Content-Type': type,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "sandbox; default-src 'none'",
       'Content-Length': buf.length,
       'Access-Control-Allow-Origin': '*',
       'Cache-Control': 'public, max-age=3600',
     });
     res.end(buf);
   } catch (err) {
-    fail(res, 502, { message: `image fetch failed: ${err.message}` });
+    fail(res, 502, { message: 'image unavailable' });
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -458,7 +463,7 @@ function statusFor(res, err, prefix) {
       code: err.code || undefined,
     });
   }
-  return fail(res, 500, { message: `${prefix}: ${err.message}` });
+  return fail(res, 500, { message: `${prefix}: internal server error` });
 }
 
 // ---------------------------------------------------------------------------
@@ -471,10 +476,15 @@ function statusFor(res, err, prefix) {
  * res.writeHead/res.end), which is why `api/index.js` re-exports it.
  */
 export async function handler(req, res) {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if ((req.url || '').length > 8192) return fail(res, 414, 'request URL too long');
+  const url = new URL(req.url, 'http://localhost');
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const q = url.searchParams;
   const origin = baseUrl(req);
+  if ([...q].some(([key, value]) => key.length > 64 || value.length > (key === 'u' ? 2048 : 256))) {
+    return fail(res, 400, 'query parameter exceeds size limit');
+  }
+  if (q.has('q') && q.get('q').length > 120) return fail(res, 400, 'search query must be at most 120 characters');
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
@@ -693,7 +703,7 @@ export function createServer() {
     handler(req, res).catch((err) => {
       console.error('[CricketAPI] unhandled', err);
       try {
-        fail(res, 500, { message: `internal error: ${err.message}` });
+        fail(res, 500, { message: 'internal server error' });
       } catch {
         res.end();
       }
