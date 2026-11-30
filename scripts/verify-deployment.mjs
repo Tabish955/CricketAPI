@@ -1,3 +1,5 @@
+import {crexResearch} from './crex-research.mjs';
+await crexResearch();
 import {matchSourceEvidence} from './match-source-evidence.mjs';
 await matchSourceEvidence();
 import { discoverCrexTeamLogos } from './discover-crex-team-logos.mjs';
