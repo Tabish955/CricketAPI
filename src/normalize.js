@@ -275,6 +275,7 @@ export function normalizeModernScorecard(payload) {
     return {
       inningsId: Number(inn.inningsId),
       team: str(bat.batTeamName),
+      teamId: str(bat.batTeamId) || null,
       teamShort: str(bat.batTeamShortName),
       score: `${sd.runs ?? 0}/${sd.wickets ?? 0}`,
       overs: str(sd.overs ?? 0),
@@ -293,6 +294,7 @@ export function normalizeModernScorecard(payload) {
       },
       batsmen,
       bowlers,
+      fallOfWickets: fow.map((f,i)=>({wicketNumber:i+1,batsman:{id:null,name:f.batsman},runs:f.runs,overs:f.over})),
       fow,
       partnerships,
     };

@@ -159,9 +159,13 @@ export function normalizeEspnStandings(raw, league) {
   visit(raw);
   return { leagueId: league, name: text(raw.name), season: raw.season || null, groups };
 }
-export function getEspnStandings(league) {
-  return request('espn.standings', league, `${SITE}/apis/v2/sports/cricket/${league}/standings`,
-    (raw) => normalizeEspnStandings(raw, league), TTL.pointsTable);
+export function getEspnStandings(league, season = null) {
+  return request('espn.standings', league, `${SITE}/apis/v2/sports/cricket/${league}/standings${season ? `?season=${season}` : ''}`,
+    (raw) => {
+      const published = raw.season?.year ?? raw.season;
+      if (season && String(published) !== String(season)) throw new UpstreamError('Requested season was not confirmed by the standings source', {status:404});
+      return normalizeEspnStandings(raw, league);
+    }, TTL.pointsTable);
 }
 
 const numberOrNull = (v) => v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);

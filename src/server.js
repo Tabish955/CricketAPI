@@ -1,3 +1,4 @@
+import {getRankings} from './rankings.js';
 import {getCrexMatchBundle, getCrexScorecard} from './crex-detail.js';
 import { getMatchInventory } from './match-inventory.js';
 import { getEspnPlayer, getEspnPlayerSummary } from './espn-player.js';
@@ -265,7 +266,7 @@ async function handleScorecard(req, res, matchId, q) {
     }
     send(res, 200, {
       success: true,
-      result: { found: true, matchId, scorecard: data },
+      result: { ...data, found: true, matchId, scorecard: data },
       meta: { dataMode: DATA_MODE, source: meta },
     });
   } catch (err) {
@@ -576,6 +577,9 @@ export async function handler(req, res) {
       return send(res, 200, { success: true, result: { found: r.data.found, player: r.data }, meta: { dataMode: DATA_MODE, source: r.meta } });
     }
 
+    const rankings=path.match(/^\/rankings\/(men|women)\/(teams|batting|bowling|all-rounder)$/);
+    if(rankings){const r=await getRankings(rankings[1],rankings[2]);return send(res,200,{success:true,result:r.data,meta:{source:r.meta}});}
+
     const inventory=path.match(/^\/matches\/(live|recent|upcoming)$/);
     if(inventory){
       const r=await getMatchInventory(inventory[1]);
@@ -597,7 +601,8 @@ export async function handler(req, res) {
         r = await getEspnSeries(series[1], q.get('date'));
         result = { count: r.data.length, matches: r.data.map((m) => presentMatch(m, origin)) };
       } else if (standings) {
-        r = await getEspnStandings(standings[1]); result = r.data;
+        if(q.has('season') && !/^(19|20)\d{2}$/.test(q.get('season'))) return fail(res,400,{message:'season must be a four-digit year'});
+        r = await getEspnStandings(standings[1], q.get('season')); result = r.data;
       } else if (match) {
         if (!/^\d+$/.test(q.get('league') || '')) return fail(res, 400, { message: 'league query parameter is required (numeric ESPN league ID)' });
         if (q.has('date') && !/^\d{8}$/.test(q.get('date'))) return fail(res, 400, { message: 'date must be YYYYMMDD' });

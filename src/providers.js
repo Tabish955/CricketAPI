@@ -1,3 +1,4 @@
+import {readPublicScorecard} from './cricbuzz-scorecard-page.js';
 import {loadCricbuzzPublicInventory} from './cricbuzz-public.js';
 import { verifiedCricbuzzPortrait } from './player-portrait.js';
 import { parseCareerTables, parseProfileBiography, profileNameFromTitle, profilePublishedIdentity, profilePortraitCandidate } from './player-career.js';
@@ -152,6 +153,19 @@ export async function getModernMatchDetail(matchId) {
     ttl: TTL.matchInfo,
     cacheKey: `cb:detail:${matchId}`,
     liveFn: async () => {
+      try {
+        const r=await readPublicScorecard(matchId), h=r.data.matchHeader;
+        if(!h || String(h.matchId)!==String(matchId))throw new Error('Missing match header');
+        const sc=normalizeModernScorecard(r.data);
+        const side=t=>({id:str(t?.id),name:str(t?.name),short:str(t?.shortName)});
+        return {data:{matchId:String(matchId),teams:`${h.team1?.name} vs ${h.team2?.name}`,team1:side(h.team1),team2:side(h.team2),
+          series:{id:str(h.seriesId),name:str(h.seriesName)},matchDesc:str(h.matchDescription),format:str(h.matchFormat),state:str(h.state),status:str(h.status),
+          live:!h.complete && /progress|innings|stump|lunch|tea|rain/i.test(h.state||''),
+          toss:{winner:str(h.tossResults?.tossWinnerName),decision:str(h.tossResults?.decision)},
+          startDate:h.matchStartTimestamp??null,venue:{ground:str(h.venue?.name),city:str(h.venue?.city),country:str(h.venue?.country),capacity:null},
+          scores:sc.innings.map(i=>({inningsId:i.inningsId,team:i.team,teamId:i.teamId,score:i.score,overs:i.overs,declared:i.declared,target:i.target})),
+          source:'cricbuzz-modern'},meta:r.meta};
+      }catch{ /* The older endpoint remains a fallback, never another provider's ID. */ }
       const { json: info } = await fetchJson(infoUrl, { headers: CRICBUZZ_API_HEADERS });
       const h = info.matchHeader || info;
       let miniscore = null;
@@ -269,8 +283,13 @@ export async function getScorecard(matchId) {
     ttl: TTL.scorecard,
     cacheKey: `cb:scorecard:${matchId}`,
     liveFn: async () => {
-      const { json } = await fetchJson(url, { headers: CRICBUZZ_API_HEADERS });
-      return { data: normalizeModernScorecard(json), meta: liveMeta(url) };
+      try {
+        const r=await readPublicScorecard(matchId);
+        return {data:normalizeModernScorecard(r.data),meta:r.meta};
+      } catch (pageError) {
+        const {json} = await fetchJson(url, {headers:CRICBUZZ_API_HEADERS,retries:0,timeoutMs:6000});
+        return {data:normalizeModernScorecard(json),meta:liveMeta(url)};
+      }
     },
   });
 }
