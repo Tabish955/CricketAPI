@@ -7,7 +7,7 @@ const { getCricbuzzMatches, getScorecard, getCricinfoList } = await import('../s
 const { cacheClear } = await import('../src/cache.js');
 const originalFetch = globalThis.fetch;
 const payload = JSON.parse(readFileSync(new URL('../fixtures/espn-live.json', import.meta.url)));
-test('production chain: Cricbuzz → Cricinfo → ESPN; never uses offline recordings', async () => {
+test('production chain: Cricbuzz JSON → public page → Cricinfo → ESPN; never uses offline recordings', async () => {
   const calls = [];
   globalThis.fetch = async (url) => {
     calls.push(String(url));
@@ -17,7 +17,7 @@ test('production chain: Cricbuzz → Cricinfo → ESPN; never uses offline recor
   try {
     const r = await getCricbuzzMatches('live');
     assert.equal(r.meta.source,'live'); assert.equal(r.data.length,2);
-    assert.match(calls[0],/cricbuzz/); assert.match(calls[1],/hs-consumer/); assert.match(calls[2],/site.api.espn/);
+    assert.match(calls[0],/cricbuzz/); assert.match(calls[1],/cricbuzz.com\/cricket-match\/live-scores/); assert.match(calls[2],/hs-consumer/); assert.match(calls[3],/site.api.espn/);
     assert.ok(r.data.every((m) => m.source === 'espn-site'));
     const ci = await getCricinfoList('current');
     assert.equal(ci.meta.source,'live'); assert.equal(ci.data.matches.length,2);
@@ -107,7 +107,7 @@ test('independent CREX source is used when Cricbuzz, Cricinfo and ESPN fail', as
     const r = await getCricbuzzMatches('live');
     assert.equal(r.data[0].source,'crex'); assert.equal(r.meta.source,'live');
     assert.equal(r.meta.upstreamErrors.length,3);
-    assert.deepEqual(calls.map((u) => new URL(u).hostname), ['www.cricbuzz.com','hs-consumer-api.espncricinfo.com','site.api.espn.com','crex.com']);
+    assert.deepEqual(calls.map((u) => new URL(u).hostname), ['www.cricbuzz.com','www.cricbuzz.com','hs-consumer-api.espncricinfo.com','site.api.espn.com','crex.com']);
   } finally { globalThis.fetch = originalFetch; cacheClear(); }
 });
 

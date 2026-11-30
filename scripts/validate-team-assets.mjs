@@ -35,8 +35,15 @@ export function extractAssets(value, route, assets = new Map(), leagues = new Ma
       const u = new URL(value.detail, 'https://cricketapi-beryl.vercel.app');
       const league = u.searchParams.get('league');
       if (/^\/espn\/match\/\d+$/.test(u.pathname) && /^\d+$/.test(league || '')) leagues.set(`espn:${league}`, `/espn/standings/${league}`);
-      if (/^\/cb\/match\/\d+$/.test(u.pathname) && /^\d+$/.test(String(value.seriesId || ''))) leagues.set(`cb:${value.seriesId}`, `/cb/series/${value.seriesId}/points-table`);
+      // A match/series identity does not establish that a points table exists.
+      // Only follow an explicitly advertised CB standings link (below).
     } catch { /* malformed link: not a source of trusted provider identity */ }
+  }
+  if (typeof value.pointsTable === 'string') {
+    try {
+      const u = new URL(value.pointsTable, 'https://cricketapi-beryl.vercel.app');
+      if (/^\/cb\/series\/\d+\/points-table$/.test(u.pathname)) leagues.set(u.pathname, u.pathname);
+    } catch { /* Invalid advertised link is not a trusted discovery target. */ }
   }
   for (const v of Object.values(value)) if (v && typeof v === 'object') extractAssets(v, route, assets, leagues);
   return { assets, leagues };

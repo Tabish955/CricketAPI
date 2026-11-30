@@ -114,6 +114,7 @@ try {
   }
   await writeFile('asset-null-teams.json',JSON.stringify(nullReport,null,2)+'\n');
   for(const team of nullReport) console.log('NULL_TEAM '+JSON.stringify(team));
+  console.log('ASSET_GATE_FAILURES '+JSON.stringify({counts:candidate.counts,routes:candidate.routes.filter(r=>!r.ok),assets:candidate.results.filter(r=>r.verdict!=='green')}));
   console.log(`NON_NULL_ASSETS_FAILING=${candidate.results.filter(r=>r.verdict!=='green').length}`);
   if(!candidate.passed || !['bd','pk'].every(iso=>validations[`https://flagcdn.com/w40/${iso}.png`]?.verdict==='green')) process.exitCode=1;
 } finally {

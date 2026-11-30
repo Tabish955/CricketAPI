@@ -1,3 +1,4 @@
+import { loadCricbuzzPublicInventory } from './cricbuzz-public.js';
 import { cached } from "./cache.js";
 import {
   DATA_MODE,
@@ -124,7 +125,11 @@ export async function getMatchInventory(kind) {
               const { json } = await fetchJson(
                 `${BASES.cricbuzz}/api/cricket-match/${kind}`,
                 { headers: CRICBUZZ_API_HEADERS, retries: 0, timeoutMs: 6000 },
-              );
+              ).catch(async error => {
+                const result = await loadCricbuzzPublicInventory(kind);
+                return { json: { publicResult: result } };
+              });
+              if (json.publicResult) return json.publicResult;
               if (!Array.isArray(json?.typeMatches))
                 throw Error("Invalid Cricbuzz inventory");
               return {
