@@ -250,7 +250,7 @@ export function normalizeModernScorecard(payload) {
     const bowlers = Object.values(bowl.bowlersData || {})
       .filter((b) => b && (b.bowlName || b.name))
       .map((b) => ({
-        id: str(b.bowlId ?? b.id),
+        id: str(b.bowlerId ?? b.bowlId ?? b.id),
         name: str(b.bowlName ?? b.name),
         overs: Number(b.overs ?? 0),
         maidens: Number(b.maidens ?? 0),

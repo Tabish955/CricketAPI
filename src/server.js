@@ -80,6 +80,7 @@ function linkSet(origin, matchId, match) {
   return {
     detail: `${origin}/cb/match/${matchId}`,
     scorecard: `${origin}/cb/match/${matchId}/scorecard`,
+    squads: `${origin}/cb/match/${matchId}/squads`,
     commentary: `${origin}/cb/match/${matchId}/commentary`,
     squads: `${origin}/cb/match/${matchId}/squads`,
     source: `${origin}/cb/match/${matchId}`,
@@ -286,6 +287,8 @@ async function handleCommentary(req, res, matchId, q) {
         matchId,
         page,
         count: data.lines.length,
+        pageCount: data.pageCount ?? null,
+        coverage: data.coverage ?? null,
         commentary: data.lines,
         extras: data.extras,
       },

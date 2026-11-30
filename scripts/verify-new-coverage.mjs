@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict';
 export async function verifyNewCoverage(base){
+ for(const kind of ['commentary','squads']){
+  const r=await fetch(`${base}/cb/match/178613/${kind}`);const b=await r.json();assert.equal(r.status,200,JSON.stringify(b));
+  if(kind==='commentary')assert.ok(b.result.commentary.some(c=>c.ball!=null&&c.text));else assert.ok(b.result.teams.length===2&&b.result.teams.every(t=>t.players.length>=11));
+  console.log('CB_SECTION_VERIFIED',JSON.stringify({kind,count:b.result.commentary?.length,teams:b.result.teams?.map(t=>({name:t.teamName,players:t.players.length}))}));
+ }
+ for(const [id,count] of [['7492',6],['8535',8]]){
+  const r=await fetch(`${base}/competitions/cb/${id}/standings?year=2024`);const b=await r.json();assert.equal(r.status,200,JSON.stringify(b));assert.equal(b.result.groups[0].rows.length,count);
+  console.log('MAJOR_TABLE_VERIFIED',JSON.stringify({id,name:b.result.name,teams:count}));
+ }
  for(const year of ['2024','2010']){
   const r=await fetch(`${base}/competitions/archive/${year}`);const b=await r.json();assert.equal(r.status,200,JSON.stringify(b));assert.ok(b.result.competitions.length>10);
   console.log('ARCHIVE_VERIFIED',JSON.stringify({year,count:b.result.competitions.length}));

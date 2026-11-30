@@ -1,3 +1,4 @@
+import {readMatchPage} from './cricbuzz-match-pages.js';
 import {readPublicScorecard} from './cricbuzz-scorecard-page.js';
 import {loadCricbuzzPublicInventory} from './cricbuzz-public.js';
 import { verifiedCricbuzzPortrait } from './player-portrait.js';
@@ -339,6 +340,8 @@ export async function getCommentary(matchId, page = 0) {
     ttl: TTL.commentary,
     cacheKey: `cb:commentary:${matchId}:${page}`,
     liveFn: async () => {
+      // The public page supplies a latest-window snapshot, not numbered history.
+      if(page===0||page===1){try{return await readMatchPage(matchId,'commentary')}catch{}}
       // Modern endpoint first, then legacy, then HTML-free match-api JSON.
       const attempts = [
         async () => {
@@ -385,6 +388,7 @@ export async function getSquads(matchId) {
     ttl: TTL.squads,
     cacheKey: `cb:squads:${matchId}`,
     liveFn: async () => {
+      try{return await readMatchPage(matchId,'squads')}catch{}
       const { json } = await fetchJson(url, { headers: CRICBUZZ_API_HEADERS });
       const teams = normalizeModernSquads(json);
       if (!teams.length) throw new UpstreamError('modern squads empty', { url });
