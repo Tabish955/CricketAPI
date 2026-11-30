@@ -1,3 +1,4 @@
+import {findPageObjects} from './cricbuzz-page-state.js';
 import {loadCricbuzzPublicInventory} from './cricbuzz-public.js';
 import { verifiedCricbuzzPortrait } from './player-portrait.js';
 import { parseCareerTables, parseProfileBiography, profileNameFromTitle, profilePublishedIdentity, profilePortraitCandidate } from './player-career.js';
@@ -269,8 +270,17 @@ export async function getScorecard(matchId) {
     ttl: TTL.scorecard,
     cacheKey: `cb:scorecard:${matchId}`,
     liveFn: async () => {
-      const { json } = await fetchJson(url, { headers: CRICBUZZ_API_HEADERS });
-      return { data: normalizeModernScorecard(json), meta: liveMeta(url) };
+      // Public page embeds the same scoreCard contract as the retired JSON route.
+      const upstream = `https://www.cricbuzz.com/live-cricket-scorecard/${matchId}`;
+      try {
+        const {text} = await fetchText(upstream, {headers: CRICBUZZ_HTML_HEADERS, retries:0, timeoutMs:8000});
+        const raw = findPageObjects(text, v => Array.isArray(v.scoreCard) && v.scoreCard.some(i => String(i.matchId) === String(matchId)))[0];
+        if (!raw || raw.scoreCard.some(i => String(i.matchId) !== String(matchId))) throw new Error('Cricbuzz scorecard identity missing or mismatched');
+        return {data:normalizeModernScorecard(raw),meta:{...liveMeta(upstream),adapter:'public-page-bootstrap'}};
+      } catch (pageError) {
+        const {json} = await fetchJson(url, {headers:CRICBUZZ_API_HEADERS,retries:0,timeoutMs:6000});
+        return {data:normalizeModernScorecard(json),meta:liveMeta(url)};
+      }
     },
   });
 }
