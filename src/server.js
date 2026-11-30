@@ -1,3 +1,4 @@
+import {getRankings} from './rankings.js';
 import {getCrexMatchBundle, getCrexScorecard} from './crex-detail.js';
 import { getMatchInventory } from './match-inventory.js';
 import { getEspnPlayer, getEspnPlayerSummary } from './espn-player.js';
@@ -575,6 +576,9 @@ export async function handler(req, res) {
       const r = await (espnPlayer[2] ? getEspnPlayerSummary : getEspnPlayer)(espnPlayer[1]);
       return send(res, 200, { success: true, result: { found: r.data.found, player: r.data }, meta: { dataMode: DATA_MODE, source: r.meta } });
     }
+
+    const rankings=path.match(/^\/rankings\/(men|women)\/(teams|batting|bowling|all-rounder)$/);
+    if(rankings){const r=await getRankings(rankings[1],rankings[2]);return send(res,200,{success:true,result:r.data,meta:{source:r.meta}});}
 
     const inventory=path.match(/^\/matches\/(live|recent|upcoming)$/);
     if(inventory){

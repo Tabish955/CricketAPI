@@ -1,5 +1,4 @@
-import {research} from './cb-detail-research.mjs';
-await research();
+import {verifyNewCoverage} from './verify-new-coverage.mjs';
 import { discoverCrexTeamLogos } from './discover-crex-team-logos.mjs';
 import { discoverCricbuzzTeamLogos } from './discover-cricbuzz-team-logos.mjs';
 import { cricinfoSourceEvidence } from './cricinfo-source-evidence.mjs';
@@ -33,6 +32,7 @@ const server=createServer();
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try {
   const base=`http://127.0.0.1:${server.address().port}`;
+  await verifyNewCoverage(base);
   // Report optional profile-provider availability separately from asset gates.
   // A career outage must not erase otherwise valid match coverage.
   await verifyPlayerProfiles(base);
@@ -40,7 +40,8 @@ try {
   // Inventory the candidate too: production may have nulled these URLs already.
   // Reconfirm exact source references on every build; never resurrect exclusions
   // simply because a previous production payload no longer advertises them.
-  const extraPaths=['/espn/match/1543983?league=1543943&date=20261129','/espn/match/1562355?league=1562333&date=20261127','/espn/match/1562355/squads?league=1562333&date=20261127','/espn/series/1562333/matches?date=20261127'];
+  const rankingPaths=['men','women'].flatMap(g=>['teams','batting','bowling','all-rounder'].map(c=>`/rankings/${g}/${c}`));
+  const extraPaths=[...rankingPaths,'/espn/match/1543983?league=1543943&date=20261129','/espn/match/1562355?league=1562333&date=20261127','/espn/match/1562355/squads?league=1562333&date=20261127','/espn/series/1562333/matches?date=20261127'];
   const preflight=await auditAssets({base,extraPaths,extraStandings:['/espn/standings/20921']});
   printReport('candidate-before-remediation',preflight);
   const unique=new Map([...baseline.results,...preflight.results].map(r=>[r.url,r]));
