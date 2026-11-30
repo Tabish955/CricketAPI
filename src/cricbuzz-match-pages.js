@@ -23,7 +23,16 @@ export function parsePublicCommentary(html,id){
   const runs=/\bno run\b/i.test(text)?0:events.includes('six')||/\bSIX\b/.test(text)?6:events.includes('four')||/\bFOUR\b/.test(text)?4:amount?Number(amount[1]):null;
   return {id:`cb:${id}:${key}`,inningsId:Number(c.inningsId)||null,over:metric?Number(metric.split('.')[0]):null,ball:metric?Number(metric.split('.')[1]):null,event:metric?(events.filter(e=>!['none','all','over-break'].includes(e)).join(' ').toUpperCase()||'NORMAL'):'INFO',text,runs,batsman:clean(c.batsmanDetails?.playerName),bowler:clean(c.bowlerDetails?.playerName),score:null,wicket:events.includes('wicket'),timestamp:c.timestamp??null};
  }).sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
- return {matchId:String(id),lines,extras:null,coverage:'Published commentary window only; older deliveries are not guaranteed.',pageCount:1};
+ const innings=new Map();
+ for(const [,c] of entries){const o=c.overSeparator;if(!o)continue;
+  const score=/^(\d+)[/-](\d+)$/.exec(String(o.batTeamObj?.teamScore));const over=Number(o.overNumber);const overRuns=Number(o.overRuns);
+  if(!score||!Number.isInteger(over)||over<1||!Number.isInteger(overRuns)||overRuns<0||!Number.isInteger(Number(c.inningsId)))continue;
+  const key=Number(c.inningsId);const inn=innings.get(key)||{inningsId:key,team:clean(o.batTeamObj?.teamName),points:[]};
+  if(!inn.points.some(p=>p.legalBalls===over*6))inn.points.push({over:String(over),legalBalls:over*6,runs:Number(score[1]),wickets:Number(score[2]),overRuns,overWickets:(clean(o.overSummary).match(/\bW\b/g)||[]).length});
+  innings.set(key,inn);
+ }
+ const analytics={matchId:String(id),sourceUrl:`https://www.cricbuzz.com/live-cricket-scores/${id}`,coverage:'Published over summaries in the current commentary window only; gaps are not interpolated.',innings:[...innings.values()].map(i=>({...i,points:i.points.sort((a,b)=>a.legalBalls-b.legalBalls)}))};
+ return {matchId:String(id),lines,analytics,extras:null,coverage:'Published commentary window only; older deliveries are not guaranteed.',pageCount:1};
 }
 export function parsePublicSquads(html,id){
  identity(html,id,'cricket-match-squads');

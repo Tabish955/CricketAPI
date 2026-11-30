@@ -47,6 +47,7 @@ export async function verifiedCricbuzzPortrait(cb, id, inspect = inspectPortrait
   if (!cb?.found || cb.publishedPlayerId !== String(id) || cb.playerId !== String(id)) return null;
   try {
     const u = new URL(cb.portraitCandidate);
+    if (/\/c182026\//.test(u.pathname)) return null; // Published generic silhouette, not a player photo.
     if (u.origin !== 'https://static.cricbuzz.com' || u.username || u.password || u.hash
       || !/^\/a\/img\/v1\/(?:[a-z0-9x]+\/)?i1\/c[1-9]\d*\//i.test(u.pathname)) return null;
     const { data } = await cached(`portrait:${u.href}`, 300, async () => ({ data: await inspect(u.href), meta: {} }));

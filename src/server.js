@@ -1,3 +1,4 @@
+import {readMatchPage} from './cricbuzz-match-pages.js';
 import {getArchive,getArchiveTable} from './competition-archives.js';
 import {getRankings} from './rankings.js';
 import {getCrexMatchBundle, getCrexScorecard} from './crex-detail.js';
@@ -581,6 +582,8 @@ export async function handler(req, res) {
       return send(res, 200, { success: true, result: { found: r.data.found, player: r.data }, meta: { dataMode: DATA_MODE, source: r.meta } });
     }
 
+    const cbAnalytics=path.match(/^\/cb\/match\/(\d{1,12})\/analytics$/);
+    if(cbAnalytics){const r=await readMatchPage(cbAnalytics[1],'commentary');return send(res,200,{success:true,result:r.data.analytics,meta:{source:r.meta}});}
     const archiveTable=path.match(/^\/competitions\/cb\/(\d{1,12})\/standings$/);
     if(archiveTable){const r=await getArchiveTable(q.get('year'),archiveTable[1]);return send(res,200,{success:true,result:r.data,meta:{source:r.meta}});}
     const archive=path.match(/^\/competitions\/archive\/(\d{4})$/);
