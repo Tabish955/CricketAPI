@@ -15,6 +15,8 @@ export function cacheGet(key) {
 }
 
 export function cacheSet(key, value, ttlSeconds) {
+  // Bound high-cardinality searches/IDs in warm serverless instances.
+  if (!store.has(key) && store.size >= 1000) store.delete(store.keys().next().value);
   store.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
   return value;
 }

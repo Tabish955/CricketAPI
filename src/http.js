@@ -1,6 +1,7 @@
 // Minimal upstream HTTP client: timeouts, one retry, JSON/text helpers.
 // Zero dependencies — plain global fetch (Node >= 18).
 
+import { readBoundedBody } from './response-body.js';
 import { UPSTREAM_TIMEOUT_MS } from './config.js';
 
 export class UpstreamError extends Error {
@@ -19,7 +20,7 @@ async function attempt(url, { headers = {}, method = 'GET', timeoutMs } = {}) {
   try {
     const res = await fetch(url, { method, headers, signal: controller.signal, redirect: 'follow' });
     // Keep the abort signal active until the response body is consumed.
-    const text = await res.text();
+    const text = (await readBoundedBody(res, 16 * 1024 * 1024)).toString('utf8');
     return { res, text };
   } catch (err) {
     if (err.name === 'AbortError') {

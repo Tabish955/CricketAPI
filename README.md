@@ -250,3 +250,26 @@ are reported. CREX details remain upstream links; unsupported or blocked scoreca
 commentary and profiles are not synthesized. Fixture mode never performs discovery
 against live networks. Venue capacities that are nonpositive/nonfinite are returned
 as `null` at the public JSON boundary.
+
+## Production safety and operations
+
+Install from the committed lockfile with `npm ci`, then run `npm test` and
+`npm audit`. The CI runtime is Node.js 22. This is a public, read-only API;
+CORS intentionally allows public clients and never enables credentials.
+Provider namespaces, nullable coverage and JSON `no-store` behavior are part
+of the contract. See [SECURITY.md](SECURITY.md) for responsible reporting and
+hosting responsibilities.
+
+The `/img` utility accepts only HTTPS URLs on the fixed CDN allowlist, with no
+credentials, nonstandard ports, fragments or redirects. A deadline covers the
+complete body, which is bounded while streaming. SVG documents are sandboxed
+when viewed directly. Provider text/JSON responses are bounded at 16 MiB;
+the warm-instance TTL cache holds at most 1,000 keys. These are memory/cost
+safeguards, **not distributed rate limits**. Configure shared edge/firewall
+limits and monitoring before a broader public launch; do not replace them
+with per-process counters or restrictive CORS that breaks public consumers.
+
+Never commit real environment variables, credentials or private audit reports.
+An ignored file can still exist in Git history: rotate any exposed key rather
+than relying on deletion. No new data assets are introduced by these safety
+changes; existing asset verification requirements remain unchanged.
