@@ -1,9 +1,14 @@
-import {load} from 'cheerio';
+import {parseCrexSchedule} from '../src/crex.js';
+import {parseCrexLivePage,parseCrexScorecard} from '../src/crex-detail.js';
 export async function crexResearch(){
- const page='https://crex.com/cricket-live-score/brd-vs-del-116th-t20-syed-mushtaq-ali-trophy-elite-2026-match-updates-1415/match-scorecard';
- const r=await fetch(page,{signal:AbortSignal.timeout(10000)}); const html=await r.text();const $=load(html);$('svg,style').remove();
- const state=JSON.parse($('#app-root-state').text().replace(/&q;/g,'"').replace(/&l;/g,'<').replace(/&g;/g,'>').replace(/&s;/g,"'").replace(/&a;/g,'&'));
- for(const [key,value] of Object.entries(state)) console.log('CREX_SCORE_STATE '+JSON.stringify({key,value}).slice(0,15000));
- for(const n of $('table').toArray()) console.log('CREX_SCORE_TABLE '+JSON.stringify({html:$.html(n).slice(0,9000),parent:$(n).parent().attr('class')}));
- console.log('CREX_SCORE_STRUCTURE '+JSON.stringify({headings:$('h2,h3').map((i,n)=>({text:$(n).text(),parent:$(n).parent().attr('class')})).get(), classes:[...new Set($('[class]').map((i,n)=>$(n).attr('class')).get())].filter(c=>/inning|score|bat|bowl|extra|wicket/.test(c))}));
+ const schedule=await (await fetch('https://crex.com/schedule',{signal:AbortSignal.timeout(10000)})).text();
+ const seeds=parseCrexSchedule(schedule);
+ const seed=seeds.find(m=>m.matchId==='1415') || seeds.find(m=>m.category==='live');
+ if(!seed)throw Error('No current CREX match available for verification');
+ const live=await (await fetch(seed.upstream,{signal:AbortSignal.timeout(10000)})).text();
+ const parsed=parseCrexLivePage(live,seed);
+ console.log('CREX_DETAIL_VERIFIED '+JSON.stringify({id:seed.matchId,scores:parsed.detail.scores,commentary:parsed.commentary.slice(0,2),count:parsed.commentary.length}));
+ const html=await (await fetch(seed.upstream+'/match-scorecard',{signal:AbortSignal.timeout(10000)})).text();
+ const scorecard=parseCrexScorecard(html,seed);
+ console.log('CREX_SCORECARD_VERIFIED '+JSON.stringify(scorecard));
 }

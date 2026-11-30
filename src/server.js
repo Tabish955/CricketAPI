@@ -1,3 +1,4 @@
+import {getCrexMatchBundle, getCrexScorecard} from './crex-detail.js';
 import { getMatchInventory } from './match-inventory.js';
 import { getEspnPlayer, getEspnPlayerSummary } from './espn-player.js';
 import { sanitizeTeamPayload } from './team-assets.js';
@@ -63,7 +64,10 @@ function baseUrl(req) {
 }
 
 function linkSet(origin, matchId, match) {
-  if (match?.source === 'crex') return { detail: match.upstream, upstream: match.upstream };
+  if (match?.source === 'crex') {
+    const base = `${origin}/crex/match/${encodeURIComponent(matchId)}`;
+    return {detail: base, scorecard: base + '/scorecard', commentary: base + '/commentary', upstream: match.upstream};
+  }
   if (match?.source === 'espn-site') {
     const date = match.startDate ? new Date(match.startDate).toISOString().slice(0,10).replaceAll('-', '') : '';
     const query = `?league=${encodeURIComponent(match.series.id)}&date=${date}`;
@@ -536,6 +540,20 @@ export async function handler(req, res) {
         catch (err) { return { name, available: false, error: err.message, upstreamStatus: err.status || 0 }; }
       }));
       return send(res, 200, { success: true, dataMode: DATA_MODE, sources: probes });
+    }
+
+    const crexMatch = path.match(/^\/crex\/match\/([a-z0-9]{1,12})(?:\/(commentary|scorecard))?$/i);
+    if (crexMatch) {
+      if (q.has('page') && q.get('page') !== '1') return fail(res, 400, 'CREX publishes one current commentary window; page must be 1');
+      if (crexMatch[2] === 'scorecard') {
+        const r = await getCrexScorecard(crexMatch[1]);
+        return send(res, 200, {success: true, result: r.data, meta: {dataMode: DATA_MODE, source: r.meta}});
+      }
+      const r = await getCrexMatchBundle(crexMatch[1]);
+      const result = crexMatch[2] === 'commentary'
+        ? {matchId: crexMatch[1], page: 1, pageCount: 1, pageSize: r.data.commentary.length, total: r.data.commentary.length, commentary: r.data.commentary, coverage: r.meta.coverage}
+        : {match: {...presentMatch(r.data.detail, origin)}};
+      return send(res, 200, {success: true, result, meta: {dataMode: DATA_MODE, source: r.meta}});
     }
 
     const crexList = path.match(/^\/crex\/(live|recent|upcoming)$/);
