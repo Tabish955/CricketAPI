@@ -107,13 +107,27 @@ export function parseCrexScorecard(html, seed) {
       } else if (headers === 'Batter|Score|Overs') {
         innings.fallOfWickets ??= [];
         const score = /^(\d+)[-/](\d+)$/.exec(value(1));
-        if (score) innings.fallOfWickets.push({batsman: name, batsmanId: id, wicketNumber: Number(score[2]), score: Number(score[1]), overs: value(2)});
+        if (score) innings.fallOfWickets.push({batsman: {id, name}, wicketNumber: Number(score[2]), runs: Number(score[1]), overs: value(2)});
       }
     });
   });
   const extrasText = clean($('.c-rate-or-extras').text());
   const extras = /(\d+)\s*\(\s*b\s+(\d+),\s*lb\s+(\d+),\s*w\s+(\d+),\s*nb\s+(\d+),\s*p\s+(\d+)\)/i.exec(extrasText);
   if (extras) innings.extras = {total: +extras[1], byes: +extras[2], legByes: +extras[3], wides: +extras[4], noBalls: +extras[5], penalties: +extras[6]};
+  const meta = state[`match-${seed.matchId}`];
+  const teamKey = [meta.team1, meta.team2].find(t => t?.name === team.name)?.fkey;
+  const packed = state['https://api.goscorer.com/api/v3/getSC4'];
+  const packedInnings = Array.isArray(packed) ? packed.filter(i => i.c === teamKey) : [];
+  const names = new Map(Object.entries(state).filter(([key]) => key.startsWith('https://oc.crickapi.com/mapping/getHomeMapData')).flatMap(([,value]) => (value?.p || []).map(p => [p.f_key, p.n])));
+  // These eight fields are visible in the published partnership cards too:
+  // batter1, runs1, balls1, batter2, runs2, balls2, total runs, total balls.
+  if (packedInnings.length === 1 && Array.isArray(packedInnings[0].p)) {
+    innings.partnerships = packedInnings[0].p.flatMap(raw => {
+      const fields = String(raw).split('.');
+      if (fields.length !== 8 || !names.has(fields[0]) || !names.has(fields[3]) || ![1,2,4,5,6,7].every(n => numeric(fields[n]) !== null)) return [];
+      return [{runs: Number(fields[6]), batsmen: [{id: fields[0], name: names.get(fields[0]), runs: Number(fields[1]), balls: Number(fields[2])}, {id: fields[3], name: names.get(fields[3]), runs: Number(fields[4]), balls: Number(fields[5])}]}];
+    });
+  }
   if (!innings.batsmen.length && !innings.bowlers.length) throw new UpstreamError('CREX scorecard tables not published or markup changed', {status: 502});
   return {matchId: seed.matchId, innings: [innings], coverage: 'Published selected-innings batting and bowling tables. Other innings may not be included by CREX server rendering.', warnings: []};
 }

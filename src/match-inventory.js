@@ -126,7 +126,6 @@ export async function getMatchInventory(kind) {
                 `${BASES.cricbuzz}/api/cricket-match/${kind}`,
                 { headers: CRICBUZZ_API_HEADERS, retries: 0, timeoutMs: 6000 },
               ).catch(async error => {
-                if (kind !== "live") throw error;
                 const result = await loadCricbuzzPublicInventory(kind);
                 return { json: { publicResult: result } };
               });

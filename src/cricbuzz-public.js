@@ -37,8 +37,8 @@ export function parseCricbuzzPublicInventory(html) {
 }
 
 export async function loadCricbuzzPublicInventory(kind) {
-  if (kind !== 'live') throw new Error('Public-page fallback verified only for live inventory');
+  if (!['live', 'recent', 'upcoming'].includes(kind)) throw new Error('Invalid match inventory category');
   const upstream = 'https://www.cricbuzz.com/cricket-match/live-scores';
   const { text } = await fetchText(upstream, { retries: 0, timeoutMs: 6000 });
-  return { data: parseCricbuzzPublicInventory(text), meta: { source: 'live', upstream, adapter: 'public-page-bootstrap' } };
+  return { data: parseCricbuzzPublicInventory(text).filter(m => m.category === kind), meta: { source: 'live', upstream, adapter: 'public-page-bootstrap' } };
 }

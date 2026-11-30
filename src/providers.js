@@ -1,3 +1,4 @@
+import {loadCricbuzzPublicInventory} from './cricbuzz-public.js';
 import { verifiedCricbuzzPortrait } from './player-portrait.js';
 import { parseCareerTables, parseProfileBiography, profileNameFromTitle, profilePublishedIdentity, profilePortraitCandidate } from './player-career.js';
 import { searchCricbuzzPlayers } from './player-discovery.js';
@@ -88,6 +89,10 @@ export async function getCricbuzzMatches(kind = 'live') {
         if (!json || !Array.isArray(json.typeMatches)) throw new UpstreamError('invalid Cricbuzz list', { url });
         return { data: normalizeTypeMatches(json), meta: liveMeta(url) };
       } catch (cbError) {
+        try {
+          const result = await loadCricbuzzPublicInventory(route);
+          return {...result, meta: {...result.meta, fallbackReason: cbError.message}};
+        } catch {}
         const ciUrl = `${BASES.cricinfo}/v1/pages/matches/current?lang=en&latest=true`;
         try {
           const { json } = await fetchJson(ciUrl, { headers: CRICINFO_HEADERS, retries: 0 });
