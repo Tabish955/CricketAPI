@@ -1,3 +1,4 @@
+import {findPageObjects} from '../src/cricbuzz-page-state.js';
 import {load} from 'cheerio';
 export async function research(){
  const {getScorecard}=await import('../src/providers.js');
@@ -5,6 +6,7 @@ export async function research(){
  for(const url of ['https://www.cricbuzz.com/live-cricket-scorecard/165363','https://www.cricbuzz.com/cricket-stats/icc-rankings/men/batting','https://www.cricbuzz.com/cricket-stats/icc-rankings/men/teams','https://www.cricbuzz.com/cricket-stats/icc-rankings/women/bowling'])try{
  const r=await fetch(url,{signal:AbortSignal.timeout(12000)}); const html=await r.text();const $=load(html);
  console.log('CB_RESEARCH '+JSON.stringify({url,status:r.status,canonical:$('link[rel=canonical]').attr('href'),tables:$('table').length}));
+ for(const v of findPageObjects(html,v=>Object.values(v).some(x=>x&&typeof x==='object'&&!Array.isArray(x)&&Array.isArray(x.rank))))console.log('CB_RANK_CONTAINER '+JSON.stringify(Object.fromEntries(Object.entries(v).map(([k,x])=>[k,x?.rank?{first:x.rank[0],length:x.rank.length}:typeof x]))));
  for(const s of $('script:not([src])').toArray()){
  const text=$(s).text();if(!text.startsWith('self.__next_f.push('))continue;
  function walk(v){if(typeof v==='string'){for(const line of v.split('\n')){try{walk(JSON.parse(line.slice(line.indexOf(':')+1)))}catch{}}}else if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object'){

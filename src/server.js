@@ -265,7 +265,7 @@ async function handleScorecard(req, res, matchId, q) {
     }
     send(res, 200, {
       success: true,
-      result: { found: true, matchId, scorecard: data },
+      result: { ...data, found: true, matchId, scorecard: data },
       meta: { dataMode: DATA_MODE, source: meta },
     });
   } catch (err) {
