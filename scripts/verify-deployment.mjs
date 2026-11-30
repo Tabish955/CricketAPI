@@ -1,3 +1,5 @@
+import {matchSourceEvidence} from './match-source-evidence.mjs';
+await matchSourceEvidence();
 import { discoverCrexTeamLogos } from './discover-crex-team-logos.mjs';
 import { discoverCricbuzzTeamLogos } from './discover-cricbuzz-team-logos.mjs';
 import { cricinfoSourceEvidence } from './cricinfo-source-evidence.mjs';
