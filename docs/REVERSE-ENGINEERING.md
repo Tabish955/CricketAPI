@@ -291,3 +291,28 @@ cards directly, preserve alphanumeric provider IDs, classify explicit live/time/
 result markers, and reject unsupported markup. Selector-contract tests include
 the observed anchor/direct-span structure. CREX's parser was deployed and tested
 before it joined the automatic list chain. Dependency: Cheerio 1.0.0 (Node 18).
+
+## Public Cricbuzz scorecards and ICC rankings
+
+The public `/live-cricket-scorecard/:id` page embeds `scorecardApiData` in inert
+Next Flight JSON. The adapter reads JSON only, requires the requested match ID
+on every innings and (when supplied) the header, and uses the existing modern
+scorecard normalizer. `/cb/match/:id/scorecard` retains `result.scorecard` and
+adds the same fields at `result` for the shared frontend contract.
+
+`GET /rankings/:gender/:category` accepts `men|women` and
+`teams|batting|bowling|all-rounder`. It reads the public Cricbuzz ICC ranking
+pages' explicit `test`, `odi`, `t20` rank arrays, preserving the published
+window (currently typically 15 rows, not claimed as a complete Top 100).
+Responses include retrieval time, source link and coverage. Cache TTL is 300
+seconds; no invented rows, portraits or client-constructed flag URLs. National
+flags flow through the existing measured-image validation and nulling pipeline.
+Women's Test rankings may be empty. West Indies retains the existing null flag
+and approved local website representation.
+
+`GET /espn/standings/:league?season=YYYY` uses separate season cache keys. A
+historical response must explicitly confirm the requested season; a source
+that ignores the query is rejected rather than displaying its current table
+under a historical label. Historical season availability is source-dependent.
+The website's league-name suggestions currently cover competitions discovered
+in its current match-list window, not an exhaustive historical catalogue.
