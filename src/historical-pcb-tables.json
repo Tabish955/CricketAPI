@@ -1,0 +1,188 @@
+{
+  "3150": {
+    "year": "2019",
+    "name": "HBL Pakistan Super League 2019",
+    "sourceUrl": "https://www.pcb.com.pk/hbl-pakistan-super-league-2019/points-table/1182.html",
+    "sourceProvider": "pcb",
+    "snapshotVerifiedOn": "2026-11-24",
+    "columns": [
+      "Teams",
+      "Mat",
+      "Won",
+      "Lost",
+      "Tied",
+      "No Result",
+      "Aban",
+      "Bonus Pts",
+      "Points",
+      "Net RR"
+    ],
+    "rows": [
+      [
+        "Peshawar Zalmi",
+        "10",
+        "7",
+        "3",
+        "0",
+        "0",
+        "0",
+        "0",
+        "14",
+        "0.828"
+      ],
+      [
+        "Quetta Gladiators",
+        "10",
+        "7",
+        "3",
+        "0",
+        "0",
+        "0",
+        "0",
+        "14",
+        "0.376"
+      ],
+      [
+        "Islamabad United",
+        "10",
+        "5",
+        "5",
+        "0",
+        "0",
+        "0",
+        "0",
+        "10",
+        "0.127"
+      ],
+      [
+        "Karachi Kings",
+        "10",
+        "5",
+        "5",
+        "0",
+        "0",
+        "0",
+        "0",
+        "10",
+        "-0.673"
+      ],
+      [
+        "Multan Sultans",
+        "10",
+        "3",
+        "7",
+        "0",
+        "0",
+        "0",
+        "0",
+        "6",
+        "0.173"
+      ],
+      [
+        "Lahore Qalandars",
+        "10",
+        "3",
+        "7",
+        "0",
+        "0",
+        "0",
+        "0",
+        "6",
+        "-0.837"
+      ]
+    ]
+  },
+  "11372": {
+    "year": "2025",
+    "name": "HBL Pakistan Super League 2025",
+    "sourceUrl": "https://www.pcb.com.pk/hbl-pakistan-super-league-2025/points-table/1404.html",
+    "sourceProvider": "pcb",
+    "snapshotVerifiedOn": "2026-11-24",
+    "columns": [
+      "Teams",
+      "Mat",
+      "Won",
+      "Lost",
+      "Tied",
+      "No Result",
+      "Aban",
+      "Bonus Pts",
+      "Points",
+      "Net RR"
+    ],
+    "rows": [
+      [
+        "Quetta Gladiators",
+        "10",
+        "7",
+        "2",
+        "0",
+        "1",
+        "0",
+        "0",
+        "15",
+        "1.393"
+      ],
+      [
+        "Islamabad United",
+        "10",
+        "6",
+        "4",
+        "0",
+        "0",
+        "0",
+        "0",
+        "12",
+        "0.372"
+      ],
+      [
+        "Karachi Kings",
+        "10",
+        "6",
+        "4",
+        "0",
+        "0",
+        "0",
+        "0",
+        "12",
+        "0.049"
+      ],
+      [
+        "Lahore Qalandars",
+        "10",
+        "5",
+        "4",
+        "0",
+        "1",
+        "0",
+        "0",
+        "11",
+        "1.036"
+      ],
+      [
+        "Peshawar Zalmi",
+        "10",
+        "4",
+        "6",
+        "0",
+        "0",
+        "0",
+        "0",
+        "8",
+        "-0.293"
+      ],
+      [
+        "Multan Sultans",
+        "10",
+        "1",
+        "9",
+        "0",
+        "0",
+        "0",
+        "0",
+        "2",
+        "-2.449"
+      ]
+    ]
+  }
+}

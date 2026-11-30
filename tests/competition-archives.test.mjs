@@ -11,3 +11,9 @@ test('historical tables preserve groups, zeros, NRR signs and explicit series id
  const r=parseArchiveTable(page(raw),'7607');assert.equal(r.groups[0].rows[0][1],'0');assert.equal(r.groups[0].rows[0][7],'0');assert.equal(r.groups[0].rows[0][8],'-0.123');assert.equal(r.groups[0].rows[0][2],'—');
  assert.throws(()=>parseArchiveTable(page(raw),'999'));assert.throws(()=>getArchive('../../'));
 });
+
+test('official PSL snapshots preserve season identity, source, columns and original NRR',async()=>{
+ const {officialHistoricalTable}=await import('../src/competition-archives.js');
+ const a=officialHistoricalTable('2025','11372');assert.equal(a.sourceProvider,'pcb');assert.equal(a.groups[0].rows.length,6);assert.equal(a.groups[0].rows[0][8],'15');assert.equal(a.groups[0].rows[5][9],'-2.449');assert.match(a.coverage,/not a live PCB feed/);
+ const b=officialHistoricalTable('2019','3150');assert.equal(b.groups[0].rows[0][9],'0.828');assert.equal(officialHistoricalTable('2024','3150'),null);assert.equal(officialHistoricalTable('2025','7492'),null);
+});

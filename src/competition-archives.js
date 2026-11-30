@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+const pcbSnapshots=JSON.parse(readFileSync(new URL('./historical-pcb-tables.json',import.meta.url),'utf8'));
 import {findPageObjects} from './cricbuzz-page-state.js';
 import {load} from 'cheerio';
 import {cached} from './cache.js';
@@ -33,6 +35,22 @@ export async function getArchiveTable(year,id){
  if(!entry)throw new UpstreamError('Competition not present in the selected archive; select its published archive year',{status:404});
  return cached(`archive:cb:table:${year}:${id}`,300,async()=>{
   const upstream=BASE+entry.path;const {text}=await fetchText(upstream,{headers:CRICBUZZ_HTML_HEADERS,retries:0,timeoutMs:10000});
-  return {data:{...parseArchiveTable(text,id),archiveYear:String(year),sourceUrl:upstream},meta:{source:'live',upstream,fetchedAt:new Date().toISOString()}};
+  let data;
+  try{data=parseArchiveTable(text,id)}catch(error){
+   const official=officialHistoricalTable(year,id);
+   // Only an explicitly published empty state on this exact season may use a snapshot.
+   const $=load(text),canonical=$('link[rel="canonical"]').attr('href')||'';
+   let identity=false;try{const u=new URL(canonical);identity=u.origin===BASE&&u.pathname.startsWith(`/cricket-series/${id}/`)}catch{}
+   if(!official||!identity||clean($('h1').text())!==entry.name||!$('body').text().includes('Table Yet to Turn!'))throw error;
+   return {data:{...official,archiveYear:String(year)},meta:{source:'historical-snapshot',upstream:official.sourceUrl,primaryUpstream:upstream,verifiedOn:official.snapshotVerifiedOn}};
+  }
+  return {data:{...data,archiveYear:String(year),sourceUrl:upstream},meta:{source:'live',upstream,fetchedAt:new Date().toISOString()}};
  });
+}
+
+// Exact season crosswalks; these IDs remain in the Cricbuzz namespace.
+export function officialHistoricalTable(year,id){
+ const snapshot=pcbSnapshots[String(id)];
+ if(!snapshot||snapshot.year!==String(year))return null;
+ return {seriesId:String(id),name:snapshot.name,groups:[{name:'Teams',columns:[...snapshot.columns],rows:snapshot.rows.map(r=>[...r])}],sourceUrl:snapshot.sourceUrl,sourceProvider:'pcb',snapshotVerifiedOn:snapshot.snapshotVerifiedOn,coverage:'Verified historical snapshot of the official PCB table for this completed season. Cricbuzz currently publishes no table; this is not a live PCB feed.'};
 }
