@@ -1,3 +1,4 @@
+import './research-psl.mjs';
 import {verifyPslSeasons} from './verify-psl-seasons.mjs';
 import {verifyNewCoverage} from './verify-new-coverage.mjs';
 import { discoverCrexTeamLogos } from './discover-crex-team-logos.mjs';
