@@ -1,3 +1,4 @@
+import {verifyPslSeasons} from './verify-psl-seasons.mjs';
 import {verifyNewCoverage} from './verify-new-coverage.mjs';
 import { discoverCrexTeamLogos } from './discover-crex-team-logos.mjs';
 import { discoverCricbuzzTeamLogos } from './discover-cricbuzz-team-logos.mjs';
@@ -26,6 +27,7 @@ const baseline=await auditAssets({base:'https://cricketapi-beryl.vercel.app',ext
 printReport('production-before',baseline);
 // A broken production inventory is diagnostic, never a bypass for candidate failure.
 process.env.DATA_MODE='live';
+await verifyPslSeasons();
 process.env.ASSET_DISCOVERY='1';
 const {createServer}=await import('../src/server.js');
 const server=createServer();
