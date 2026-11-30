@@ -1,3 +1,4 @@
+import './research-archive.mjs';
 import {verifyNewCoverage} from './verify-new-coverage.mjs';
 import { discoverCrexTeamLogos } from './discover-crex-team-logos.mjs';
 import { discoverCricbuzzTeamLogos } from './discover-cricbuzz-team-logos.mjs';
