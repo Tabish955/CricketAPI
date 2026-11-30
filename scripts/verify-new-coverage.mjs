@@ -1,5 +1,22 @@
 import assert from 'node:assert/strict';
 export async function verifyNewCoverage(base){
+ for(const id of ['12201','1484113']){
+  const r=await fetch(`${base}/cb/player/${id}`);const b=await r.json();assert.equal(r.status,200,JSON.stringify(b));assert.equal(b.result.player.publishedPlayerId,id);
+  const url=b.result.player.imageUrl;
+  if(id==='1484113')assert.equal(url,null,'Generic silhouette must stay null');
+  if(url){const {inspectPortrait}=await import('../src/player-portrait.js');const evidence=await inspectPortrait(url);assert.equal(evidence.valid,true);console.log('PLAYER_PORTRAIT_VERIFIED',JSON.stringify({id,url,...evidence}));}
+ }
+ const analyticsResponse=await fetch(`${base}/cb/match/178613/analytics`);const analytics=await analyticsResponse.json();assert.equal(analyticsResponse.status,200,JSON.stringify(analytics));assert.ok(analytics.result.innings.some(i=>i.points.length));
+ console.log('CB_ANALYTICS_VERIFIED',JSON.stringify(analytics.result));
+ for(const kind of ['commentary','squads']){
+  const r=await fetch(`${base}/cb/match/178613/${kind}`);const b=await r.json();assert.equal(r.status,200,JSON.stringify(b));
+  if(kind==='commentary')assert.ok(b.result.commentary.some(c=>c.ball!=null&&c.text));else assert.ok(b.result.teams.length===2&&b.result.teams.every(t=>t.players.length>=11));
+  console.log('CB_SECTION_VERIFIED',JSON.stringify({kind,count:b.result.commentary?.length,teams:b.result.teams?.map(t=>({name:t.teamName,players:t.players.length}))}));
+ }
+ for(const [id,count] of [['7492',6],['8535',8]]){
+  const r=await fetch(`${base}/competitions/cb/${id}/standings?year=2024`);const b=await r.json();assert.equal(r.status,200,JSON.stringify(b));assert.equal(b.result.groups[0].rows.length,count);
+  console.log('MAJOR_TABLE_VERIFIED',JSON.stringify({id,name:b.result.name,teams:count}));
+ }
  for(const year of ['2024','2010']){
   const r=await fetch(`${base}/competitions/archive/${year}`);const b=await r.json();assert.equal(r.status,200,JSON.stringify(b));assert.ok(b.result.competitions.length>10);
   console.log('ARCHIVE_VERIFIED',JSON.stringify({year,count:b.result.competitions.length}));
