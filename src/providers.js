@@ -287,8 +287,14 @@ export async function getScorecard(matchId) {
         const r=await readPublicScorecard(matchId);
         return {data:normalizeModernScorecard(r.data),meta:r.meta};
       } catch (pageError) {
-        const {json} = await fetchJson(url, {headers:CRICBUZZ_API_HEADERS,retries:0,timeoutMs:6000});
-        return {data:normalizeModernScorecard(json),meta:liveMeta(url)};
+        try {
+          const {json} = await fetchJson(url, {headers:CRICBUZZ_API_HEADERS,retries:0,timeoutMs:6000});
+          const data=normalizeModernScorecard(json);
+          if(!data.innings?.length)throw new UpstreamError('Fallback scorecard contains no innings',{status:502,url});
+          return {data,meta:liveMeta(url)};
+        } catch (apiError) {
+          throw new UpstreamError(`Public scorecard failed: ${pageError.message}; alternate scorecard failed: ${apiError.message}`,{status:502,url:pageError.url||`https://www.cricbuzz.com/live-cricket-scorecard/${matchId}`});
+        }
       }
     },
   });

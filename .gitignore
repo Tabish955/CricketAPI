@@ -5,3 +5,7 @@ node_modules/
 .env.*
 # Website ZIP deliveries stay outside API source control.
 deliverables/
+
+# Local website working copy
+website-work/
+research/

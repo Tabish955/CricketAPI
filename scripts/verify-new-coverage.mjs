@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
 export async function verifyNewCoverage(base){
+ for(const year of ['2024','2010']){
+  const r=await fetch(`${base}/competitions/archive/${year}`);const b=await r.json();assert.equal(r.status,200,JSON.stringify(b));assert.ok(b.result.competitions.length>10);
+  console.log('ARCHIVE_VERIFIED',JSON.stringify({year,count:b.result.competitions.length}));
+ }
+ const tableResponse=await fetch(`${base}/competitions/cb/7607/standings?year=2024`);const table=await tableResponse.json();assert.equal(tableResponse.status,200,JSON.stringify(table));assert.equal(table.result.groups[0].rows.length,10);assert.equal(table.result.groups[0].rows[0][7],'20');assert.equal(table.result.groups[0].rows[0][8],'+1.428');
+ console.log('ARCHIVE_TABLE_VERIFIED',JSON.stringify(table.result.groups.map(g=>({name:g.name,rows:g.rows.length,first:g.rows[0]}))));
+
  for(const id of ['165363','178611'])for(const suffix of ['', '/scorecard']){
   const response=await fetch(`${base}/cb/match/${id}${suffix}`,{signal:AbortSignal.timeout(30000)});
   const body=await response.json();assert.equal(response.status,200,JSON.stringify(body));assert.equal(body.success,true);
