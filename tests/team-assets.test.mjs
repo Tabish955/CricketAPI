@@ -84,3 +84,16 @@ test('build exclusions require HEAD404/410 and GET404/410, never access errors o
   assert.equal((await confirmDeadAssets({results},async()=>new Response('image',{status:200}))).length,0);
   assert.equal((await confirmDeadAssets({results},async()=>{throw Error('network')})).length,0);
 });
+
+ test('CB match identity does not advertise a points table; explicit links remain fail-closed',async()=>{
+  const inferred=extractAssets({detail:'/cb/match/161296',seriesId:'12543'},'/cb/live');
+  assert.equal(inferred.leagues.size,0);
+  const advertised=extractAssets({pointsTable:'/cb/series/12037/points-table'},'/cb/live');
+  assert.equal(advertised.leagues.get('/cb/series/12037/points-table'),'/cb/series/12037/points-table');
+  const report=await auditAssets({base:'https://example.org',extraStandings:['/cb/series/12037/points-table'],transport:async(url,opts)=>{
+    if(opts?.method==='GET')return new Response('png',{headers:{'content-type':'image/png'}});
+    if(String(url).includes('points-table'))return new Response(JSON.stringify({success:false}),{status:404});
+    return new Response(JSON.stringify({success:true,result:{team:{imageUrl:'https://cdn.example/a'}}}));
+  }});
+  assert.equal(report.passed,false);assert.equal(report.counts.discoveryFailures,1);
+ });
