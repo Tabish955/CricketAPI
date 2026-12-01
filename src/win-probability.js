@@ -1,9 +1,12 @@
+import {load} from 'cheerio';
+import {findPageObjects} from './cricbuzz-page-state.js';
+import {readCricinfoProbability} from './cricinfo-probability.js';
 import {fetchEspnHeader,normalizeEspnEvent} from './espn.js';
 import {loadCricbuzzPublicInventory} from './cricbuzz-public.js';
 import {counterpartMatches} from './detail-enrichment.js';
-import {fetchJson,UpstreamError} from './http.js';
+import {fetchJson,fetchText,UpstreamError} from './http.js';
 import {cached} from './cache.js';
-import {CRICBUZZ_API_HEADERS} from './config.js';
+import {CRICBUZZ_API_HEADERS,CRICBUZZ_HTML_HEADERS} from './config.js';
 const pct=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100;
 const id=v=>/^\d{1,12}$/.test(String(v))?String(v):null;
 export function normalizeCbProbability(raw,matchId){
@@ -44,11 +47,28 @@ export function remapCounterpartProbability(primary,raw){
  if(mapped.some(t=>!t)||mapped[0].id===mapped[1].id)return null;
  return {...p,teams:mapped,sourceProvider:'cb',sourceMatchId:String(h.matchId)};
 }
+export function parseCbProbabilityPage(html,matchId){
+ const $=load(html);let canonical;try{canonical=new URL($('link[rel="canonical"]').attr('href'))}catch{return null}
+ if(canonical.origin!=='https://www.cricbuzz.com'||!new RegExp(`^/live-cricket-scores/${matchId}(?:/|$)`).test(canonical.pathname))return null;
+ const headers=findPageObjects(html,v=>String(v.matchId)===String(matchId)&&v.team1?.id&&v.team2?.id&&v.matchStartTimestamp);
+ const probabilities=findPageObjects(html,v=>String(v.matchId)===String(matchId)&&v.team1?.percent!=null&&v.team2?.percent!=null);
+ if(!headers.length||!probabilities.length)return null;
+ const raw={matchHeader:headers[0],winProbability:probabilities[0]};
+ return normalizeCbProbability(raw,matchId)?raw:null;
+}
+async function readCbProbability(matchId){
+ let api,error;
+ try{api=await fetchJson(`https://www.cricbuzz.com/api/mcenter/comm/${matchId}`,{headers:CRICBUZZ_API_HEADERS,retries:0,timeoutMs:6000});if(normalizeCbProbability(api.json,matchId))return api}catch(e){error=e}
+ try{const {text}=await fetchText(`https://www.cricbuzz.com/live-cricket-scores/${matchId}`,{headers:CRICBUZZ_HTML_HEADERS,retries:0,timeoutMs:6000});const json=parseCbProbabilityPage(text,matchId);if(json)return {json}}catch{}
+ if(api)return api;
+ throw error||new UpstreamError('Cricbuzz probability unavailable',{status:502});
+}
 export async function getWinProbability(provider,matchId,league){
  if(!['cb','espn'].includes(provider)||!id(matchId)||(provider==='espn'&&!id(league)))throw new UpstreamError('Invalid probability match or league',{status:400});
  const upstream=provider==='cb'?`https://www.cricbuzz.com/api/mcenter/comm/${matchId}`:`https://site.web.api.espn.com/apis/site/v2/sports/cricket/${league}/summary?event=${matchId}&lang=en&region=in`;
  return cached(`probability:${provider}:${league||''}:${matchId}`,15,async()=>{
-  const {json}=await fetchJson(upstream,{headers:provider==='cb'?CRICBUZZ_API_HEADERS:{Accept:'application/json'},retries:0,timeoutMs:8000});
+  const {json}=await (provider==='cb'?readCbProbability(matchId):fetchJson(upstream,{headers:{Accept:'application/json'},retries:0,timeoutMs:8000}));
+  const attempts=[{provider,status:'read'}];
   let current=(provider==='cb'?normalizeCbProbability:normalizeEspnProbability)(json,matchId);
   if(provider==='espn'&&!current){
    try{
@@ -60,15 +80,18 @@ export async function getWinProbability(provider,matchId,league){
      const same=header.data.filter(m=>String(m.matchId)===String(matchId)&&String(m.series?.id)===String(league));
      if(same.length===1)primary=same[0];
     }
+    try{current=await readCricinfoProbability(primary);attempts.push({provider:'cricinfo',status:current?'available':'not-published'})}catch(error){attempts.push({provider:'cricinfo',status:'unavailable',httpStatus:error.status||null})}
+    if(!current){
     const inventory=await cached('probability:cb:inventory',30,()=>loadCricbuzzPublicInventory('live'));
     const candidates=inventory.data.filter(m=>counterpartMatches(primary,m));
     if(candidates.length===1){
-     const {json:counterpart}=await fetchJson(`https://www.cricbuzz.com/api/mcenter/comm/${candidates[0].matchId}`,{headers:CRICBUZZ_API_HEADERS,retries:0,timeoutMs:8000});
+     const {json:counterpart}=await readCbProbability(candidates[0].matchId);
      if(String(counterpart.matchHeader?.matchId)===String(candidates[0].matchId))current=remapCounterpartProbability(primary,counterpart);
     }
-   }catch{/* optional, identity-checked missing-only fallback */}
+    }
+   }catch{attempts.push({provider:'cb',status:'unavailable'})}
   }
   if(current&&!current.sourceProvider)current={...current,sourceProvider:provider,sourceMatchId:String(matchId)};
-  return {data:{matchId:String(matchId),provider,available:!!current,current,coverage:current?'Provider-published probability, not a guaranteed outcome. The graph records snapshots while this page is open; it is not full-match historical data.':'No verified win probability published in this provider response.'},meta:{source:'live',upstream,fetchedAt:new Date().toISOString()}};
+  return {data:{matchId:String(matchId),provider,available:!!current,current,attempts,coverage:current?'Provider-published probability, not a guaranteed outcome. The graph records snapshots while this page is open; it is not full-match historical data.':'No verified win probability published in this provider response.'},meta:{source:'live',upstream,fetchedAt:new Date().toISOString()}};
  });
 }

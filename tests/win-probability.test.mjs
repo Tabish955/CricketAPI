@@ -17,3 +17,9 @@ test('missing-only counterpart probabilities remap IDs only for verified matchin
  const counterpart={...raw,matchHeader:{...raw.matchHeader,matchStartTimestamp:Date.UTC(2024,0,1),matchFormat:'T20'}};
  const p=remapCounterpartProbability(primary,counterpart);assert.equal(p.teams[0].id,'101');assert.equal(p.teams[0].percent,20);assert.equal(p.sourceMatchId,'1');assert.equal(remapCounterpartProbability({...primary,startDate:Date.UTC(2024,0,2)},counterpart),null);
 });
+test('Cricbuzz public bootstrap fallback requires canonical identity and exact team percentages',async()=>{
+ const {parseCbProbabilityPage}=await import('../src/win-probability.js');
+ const data={...raw,matchHeader:{...raw.matchHeader,matchStartTimestamp:Date.UTC(2024,0,1)}};
+ const html=`<link rel="canonical" href="https://www.cricbuzz.com/live-cricket-scores/1/example"><script type="application/json">${JSON.stringify(data)}</script>`;
+ assert.equal(parseCbProbabilityPage(html,'1').winProbability.team1.percent,70);assert.equal(parseCbProbabilityPage(html,'2'),null);
+});
