@@ -1,3 +1,4 @@
+import { cricbuzzMatchAwards } from './match-awards.js';
 import {readMatchPage} from './cricbuzz-match-pages.js';
 import {readPublicScorecard} from './cricbuzz-scorecard-page.js';
 import {loadCricbuzzPublicInventory} from './cricbuzz-public.js';
@@ -160,6 +161,7 @@ export async function getModernMatchDetail(matchId) {
         return {data:{matchId:String(matchId),teams:`${h.team1?.name} vs ${h.team2?.name}`,team1:side(h.team1),team2:side(h.team2),
           series:{id:str(h.seriesId),name:str(h.seriesName)},matchDesc:str(h.matchDescription),format:str(h.matchFormat),state:str(h.state),status:str(h.status),
           live:!h.complete && /progress|innings|stump|lunch|tea|rain/i.test(h.state||''),
+          playerOfTheMatch:cricbuzzMatchAwards(h).map(p=>p.name),matchAwards:cricbuzzMatchAwards(h),
           toss:{winner:str(h.tossResults?.tossWinnerName),decision:str(h.tossResults?.decision)},
           startDate:h.matchStartTimestamp??null,venue:{ground:str(h.venue?.name),city:str(h.venue?.city),country:str(h.venue?.country),capacity:null},
           scores:sc.innings.map(i=>({inningsId:i.inningsId,team:i.team,teamId:i.teamId,score:i.score,overs:i.overs,declared:i.declared,target:i.target})),
@@ -210,7 +212,8 @@ export async function getModernMatchDetail(matchId) {
             umpire3: str(h.umpire3?.name),
             referee: str(h.matchReferee?.name),
           },
-          playerOfTheMatch: [],
+          playerOfTheMatch: cricbuzzMatchAwards(h).map(p => p.name),
+          matchAwards: cricbuzzMatchAwards(h),
           miniscore: miniscore ? normalizeMiniscore(miniscore) : null,
           matchScore,
           source: 'cricbuzz-modern',

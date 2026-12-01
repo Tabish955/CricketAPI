@@ -57,6 +57,7 @@ export function normalizeEspnEvent(event, league = {}) {
     venue: { ground: text(venue.fullName || event.location), city: text(venue.address?.city), country: text(venue.address?.country), capacity: venue.capacity ?? null },
     scores: scores.sort((a,b) => (a.inningsId || 0) - (b.inningsId || 0)),
     playerOfTheMatch: (status.featuredAthletes || []).filter((a) => a.abbreviation === 'POTM').map((a) => a.athlete?.displayName || a.athlete?.name),
+    matchAwards: (status.featuredAthletes || []).filter(a => a.abbreviation === 'POTM').map(a => ({ playerId: a.athlete?.id ? String(a.athlete.id) : null, name: text(a.athlete?.displayName || a.athlete?.name) })).filter(a => a.name),
     upstream: event.links?.find((l) => l.rel?.includes('summary'))?.href || event.link || '',
     source: 'espn-site',
   };
