@@ -80,7 +80,7 @@ export async function getWinProbability(provider,matchId,league){
      const same=header.data.filter(m=>String(m.matchId)===String(matchId)&&String(m.series?.id)===String(league));
      if(same.length===1)primary=same[0];
     }
-    try{current=await readCricinfoProbability(primary);attempts.push({provider:'cricinfo',status:current?'available':'not-published'})}catch{attempts.push({provider:'cricinfo',status:'unavailable'})}
+    try{current=await readCricinfoProbability(primary);attempts.push({provider:'cricinfo',status:current?'available':'not-published'})}catch(error){attempts.push({provider:'cricinfo',status:'unavailable',httpStatus:error.status||null})}
     if(!current){
     const inventory=await cached('probability:cb:inventory',30,()=>loadCricbuzzPublicInventory('live'));
     const candidates=inventory.data.filter(m=>counterpartMatches(primary,m));

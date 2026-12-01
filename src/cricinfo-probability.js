@@ -1,6 +1,8 @@
 import {load} from 'cheerio';
 import {fetchText} from './http.js';
 import {cached} from './cache.js';
+import {CRICINFO_HEADERS} from './config.js';
+const headers={...CRICINFO_HEADERS,Accept:'text/html'};
 const BASE='https://www.cricinfo.com';
 const origins=new Set([BASE,'https://www.espncricinfo.com']);
 const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
@@ -50,8 +52,8 @@ export function parseCricinfoProbability(html,primary){
  return candidates.length===1?candidates[0]:null;
 }
 export async function readCricinfoProbability(primary){
- const catalog=await cached('probability:cricinfo:index',30,async()=>({data:(await fetchText(`${BASE}/live-cricket-score`,{retries:0,timeoutMs:6000})).text,meta:{}}));
+ const catalog=await cached('probability:cricinfo:index',30,async()=>({data:(await fetchText(`${BASE}/live-cricket-score`,{headers,retries:0,timeoutMs:6000})).text,meta:{}}));
  const url=discoverProbabilityPage(catalog.data,primary.matchId);if(!url)return null;
- const {text}=await fetchText(url,{retries:0,timeoutMs:6000});
+ const {text}=await fetchText(url,{headers,retries:0,timeoutMs:6000});
  return parseCricinfoProbability(text,primary);
 }
