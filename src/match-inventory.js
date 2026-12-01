@@ -1,3 +1,4 @@
+import { deduplicateFixtures, providerNamespace } from './fixture-deduplication.js';
 import { loadCricbuzzPublicInventory } from './cricbuzz-public.js';
 import { cached } from "./cache.js";
 import {
@@ -13,15 +14,8 @@ import { normalizeTypeMatches } from "./normalize.js";
 import { getCrexMatches } from "./crex.js";
 const HEADER =
   "https://site.api.espn.com/apis/personalized/v2/scoreboard/header?sport=cricket&region=us&lang=en&tz=UTC";
-const namespace = (m) =>
-  m.source === "espn-site"
-    ? "espn"
-    : m.source === "espncricinfo"
-      ? "cricinfo"
-      : m.source === "crex"
-        ? "crex"
-        : "cb";
-/** Never collapse cross-provider IDs or guess fixture identity from team names. */
+const namespace = providerNamespace;
+/** Collect every provider, then select one complete record per corroborated fixture. */
 export function mergeInventories(results, kind) {
   const matches = new Map(),
     providers = [];
@@ -46,13 +40,15 @@ export function mergeInventories(results, kind) {
     throw new UpstreamError("All match inventories unavailable", {
       status: 502,
     });
+  const selected = deduplicateFixtures([...matches.values()], kind);
   return {
-    data: [...matches.values()],
+    data: selected.matches,
     meta: {
       source: DATA_MODE === "fixtures" ? "fixture" : "live",
       providers,
+      deduplication: { priority: ['espn', 'cricinfo', 'cb', 'crex'], suppressed: selected.suppressed },
       coverage:
-        "Union of successfully retrieved current inventories. Cross-provider fixtures are kept separate unless their provider identity is identical; detail availability varies.",
+        "All available inventories collected; corroborated duplicates select ESPN/Cricinfo, then Cricbuzz, then CREX. Ambiguous fixtures remain separate. Selected records retain their own provider IDs, scores and links; detail availability varies.",
     },
   };
 }
