@@ -6,3 +6,5 @@ test('international, emerging, U19, PSL, leagues, domestic, other; stable ties',
  assert.deepEqual(sortMatches(rows).map(r=>r.seriesName),[names[5],names[4],names[3],names[2],names[1],names[0],names[6]]);
  assert.deepEqual(rows.map(r=>r.seriesName),names);
 });
+
+test('API list series strings also put PSL before other leagues',()=>{assert.deepEqual(sortMatches([{series:'IPL',matchId:'1'},{series:'PSL',matchId:'2'}]).map(m=>m.matchId),['2','1']);});

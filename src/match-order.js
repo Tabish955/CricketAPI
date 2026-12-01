@@ -1,7 +1,7 @@
 const text = v => String(v ?? '').toLowerCase();
 /** Presentation only: stable order, no provider selection or identity changes. */
 export function matchPriority(m) {
-  const series = text(m.seriesName || m.series?.name);
+  const series = text(m.seriesName || (typeof m.series === 'string' ? m.series : m.series?.name));
   const teams = `${m.team1?.name || ''} ${m.team2?.name || ''}`;
   const hay = `${series} ${teams}`;
   if (/under[ -]?19s?|\bu[ -]?19\b/i.test(hay)) return 70;
