@@ -27,7 +27,7 @@ test('production chain: Cricbuzz JSON → public page → Cricinfo → ESPN; nev
 test('all production providers failing returns an error, not 2025 fixture data', async () => {
   cacheClear();
   globalThis.fetch = async () => new Response('{}', { status: 503 });
-  try { await assert.rejects(getCricbuzzMatches('recent'),/HTTP 503/); }
+  try { await assert.rejects(getCricbuzzMatches('recent'),/CREX fallback disabled/); }
   finally { globalThis.fetch = originalFetch; }
 });
 
@@ -95,7 +95,7 @@ test('expanded ESPN HTTP routes return player innings and paginated commentary i
   }
 });
 
-test('independent CREX source is used when Cricbuzz, Cricinfo and ESPN fail', async () => {
+test('CREX is never called automatically when other list providers fail', async () => {
   cacheClear();
   const calls = [];
   const html = `<a class="match-card-wrapper" href="/cricket-live-score/a-vs-b-match-updates-123A"><div class="team-info"><span class="team-name">A</span><span class="team-score">10/1</span></div><div class="result"><span>Live</span></div><div class="team-info"><span class="team-name">B</span></div></a>`;
@@ -104,10 +104,8 @@ test('independent CREX source is used when Cricbuzz, Cricinfo and ESPN fail', as
     return String(url).startsWith('https://crex.com/') ? new Response(html) : new Response('{}', { status:503 });
   };
   try {
-    const r = await getCricbuzzMatches('live');
-    assert.equal(r.data[0].source,'crex'); assert.equal(r.meta.source,'live');
-    assert.equal(r.meta.upstreamErrors.length,3);
-    assert.deepEqual(calls.map((u) => new URL(u).hostname), ['www.cricbuzz.com','www.cricbuzz.com','hs-consumer-api.espncricinfo.com','site.api.espn.com','crex.com']);
+    await assert.rejects(getCricbuzzMatches('live'), /CREX fallback disabled/);
+    assert.ok(!calls.some(u => new URL(u).hostname === 'crex.com'));
   } finally { globalThis.fetch = originalFetch; cacheClear(); }
 });
 

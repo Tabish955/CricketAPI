@@ -91,7 +91,7 @@ export function normalizeTypeMatches(payload) {
         // Skip rows with no matchInfo at all, and all-null rows (seen in the
         // flattened recent capture: pandas-exported NaN rows).
         if (!info || info.matchId == null || info.matchId === '') continue;
-        out.push(normalizeModernMatchInfo(info, m.matchScore, { seriesId, seriesName }));
+        out.push(normalizeModernMatchInfo(info, m.matchScore, { seriesId, seriesName, matchType: tm.matchType }));
       }
     }
   }
@@ -137,6 +137,7 @@ export function normalizeModernMatchInfo(info, matchScore, extra = {}) {
     team2: { id: str(t2.teamId), name: str(t2.teamName), short: short2, imageId: str(t2.imageId || '') },
     series: { id: str(info.seriesId ?? extra.seriesId ?? ''), name: str(info.seriesName || extra.seriesName || '') },
     matchDesc: str(info.matchDesc),
+    matchType: str(info.matchType || extra.matchType),
     format: str(info.matchFormat),
     state,
     stateTitle: str(info.stateTitle),
