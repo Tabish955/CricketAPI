@@ -75,7 +75,7 @@ $matches.result.matches | Select-Object matchId, teams, status, detail
 <img src="docs/media/api-architecture.svg" alt="Clients call the read-only router, then bounded fetch and cache helpers, then separate provider adapters. Fixture mode uses recorded inputs." width="1040" />
 
 - **Node HTTP and Vercel share a router.** `src/server.js` owns the routes; the `api/` entry points re-export its handler.
-- **Combined lists are not fallback-only lists.** `/matches/*` collects available inventories, deduplicates within provider namespaces and reports partial failures. It does not fuzzy-merge different providers’ fixtures.
+- **Combined lists are not fallback-only lists.** `/matches/*` collects available inventories, deduplicates repeated provider IDs, then selects one complete record for corroborated cross-provider fixtures in ESPN/Cricinfo → Cricbuzz → CREX order. Ambiguous fixtures stay separate; partial provider failures remain visible. It never splices scores or guesses cross-provider IDs.
 - **Caching stays internal.** Short-lived, per-instance caches and single-flight coalescing reduce upstream work; public JSON responses remain `Cache-Control: no-store`.
 - **Recordings stay explicit.** Live/auto requests never silently turn into fixture responses. Historical completed-season snapshots are separately attributed.
 
