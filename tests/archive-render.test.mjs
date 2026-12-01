@@ -10,3 +10,13 @@ test('ZIP ignores non-match and traversal filenames; filters and paginates by ac
  const matches=parseArchiveZip(zipSync({'123.json':strToU8(JSON.stringify(sample)),'../999.json':strToU8('{}'),'README.txt':strToU8('test')}));
  assert.equal(matches.length,1);assert.equal(archivePage(matches,{year:'2024',q:'A'}).total,1);assert.equal(archivePage(matches,{year:'2023'}).total,0);assert.throws(()=>archivePage(matches,{page:'0'}));assert.throws(()=>parseArchiveZip(zipSync({})));
 });
+test('ingestion fetches a published archive and returns records, not a download-only response',async()=>{
+ const {getIndependentMatches}=await import('../src/archive-matches.js');
+ const {cacheClear}=await import('../src/cache.js');cacheClear();
+ const original=globalThis.fetch,calls=[];
+ globalThis.fetch=async url=>{calls.push(String(url));return String(url).endsWith('/downloads/')?new Response('<table><tr><td>Example collection</td><td><a href="/downloads/example_json.zip">JSON</a></td></tr></table>'):new Response(zipSync({'123.json':strToU8(JSON.stringify(sample))}));};
+ try{const result=await getIndependentMatches('example',{year:'2024'});assert.equal(result.data.total,1);assert.equal(result.data.matches[0].innings[0].runs,17);assert.equal(result.data.downloadUrl,undefined);assert.deepEqual(calls,['https://cricsheet.org/downloads/','https://cricsheet.org/downloads/example_json.zip']);await assert.rejects(getIndependentMatches('not_published'),/not published/);}finally{globalThis.fetch=original;cacheClear()}
+});
+test('archive decompression rejects oversized records before parsing',()=>{
+ const bytes=zipSync({'123.json':strToU8(' '.repeat(2*1024*1024+1))});assert.throws(()=>parseArchiveZip(bytes),/safe processing limits/);
+});
