@@ -1,7 +1,7 @@
 import { cricinfoImage, parseCricinfoProfile } from './cricinfo-pages.js';
 import { inspectPortrait, verifiedPlayerPortrait, verifiedCricbuzzPortrait } from './player-portrait.js';
 import { playerRole } from './espn-detail.js';
-import { DATA_MODE, TTL } from './config.js';
+import { DATA_MODE, TTL, CRICBUZZ_HTML_HEADERS } from './config.js';
 import { fetchJson, fetchText, UpstreamError } from './http.js';
 import { cached } from './cache.js';
 import { resolveFixture } from './fixtures.js';
@@ -51,6 +51,10 @@ export function attachReviewedCareer(player, cb, link) {
   if (!allowed(player.name) && !allowed(player.shortName)) return false;
   if (!cb.found || String(cb.playerId) !== link.cricbuzzId || cb.publishedPlayerId !== link.cricbuzzId || !allowed(cb.name)
       || player.personalInfo.birthDate !== link.born || cricbuzzBirthDate(cb.personalInfo?.born) !== link.born) return false;
+  // Fill only missing personal fields from this independently verified identity.
+  for (const key of ['role', 'battingStyle', 'bowlingStyle']) {
+    if (!player.personalInfo[key] && clean(cb.personalInfo?.[key])) player.personalInfo[key] = clean(cb.personalInfo[key]);
+  }
   player.biography = cb.biography;
   if (Array.isArray(cb.teams)) {
     player.teams = cb.teams.map(name => ({ provider: 'cb', id: null, name, status: 'unspecified', sourceUrl: link.url }));
@@ -117,7 +121,7 @@ export async function loadEspnPlayer(id, { readAthlete, readCareer, searchPlayer
       }
     }
     if (link) {
-      const cb = readCareer ? await readCareer(link) : parseProfileHtml((await fetchText(link.url, { retries: 0 })).text, link.cricbuzzId);
+      const cb = readCareer ? await readCareer(link) : parseProfileHtml((await fetchText(link.url, { retries: 0, timeoutMs: 8000, headers: CRICBUZZ_HTML_HEADERS })).text, link.cricbuzzId);
       if (!attachReviewedCareer(player, cb, link)) player.careerCoverage = 'Career profile identity checks did not pass; no career data has been imported.';
       else if (!await portrait) fallbackPortrait = await verifiedCricbuzzPortrait(cb, link.cricbuzzId, readPortrait);
     }

@@ -29,7 +29,9 @@ export async function discoverCricbuzzProfile(player, search = searchCricbuzzPla
     .map((n) => [normalizedPlayerName(n), n.trim()])).values()];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(player.personalInfo?.birthDate || '') || !names.length) return { status: 'identity_unavailable' };
   const aliases = new Set(names.map(normalizedPlayerName));
-  const results = await Promise.all(names.map((name) => search(name)));
+  const settled = await Promise.allSettled(names.map((name) => search(name)));
+  const results = settled.filter(r => r.status === 'fulfilled').map(r => r.value);
+  if (!results.length) throw new UpstreamError('Player discovery unavailable');
   const hits = new Map();
   for (const result of results) {
     if (!Array.isArray(result.data)) throw new UpstreamError('invalid player-search rows');

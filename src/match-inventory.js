@@ -1,3 +1,4 @@
+import { sortMatches } from './match-order.js';
 import { selectInventorySources } from './inventory-policy.js';
 import { providerNamespace } from './fixture-deduplication.js';
 import { loadCricbuzzPublicInventory } from './cricbuzz-public.js';
@@ -41,7 +42,7 @@ export function mergeInventories(results, kind) {
     });
   const selected = selectInventorySources([...matches.values()]);
   return {
-    data: selected.matches,
+    data: sortMatches(selected.matches),
     meta: {
       source: DATA_MODE === "fixtures" ? "fixture" : "live",
       providers,

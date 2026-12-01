@@ -17,3 +17,10 @@ test('official PSL snapshots preserve season identity, source, columns and origi
  const a=officialHistoricalTable('2025','11372');assert.equal(a.sourceProvider,'pcb');assert.equal(a.groups[0].rows.length,6);assert.equal(a.groups[0].rows[0][8],'15');assert.equal(a.groups[0].rows[5][9],'-2.449');assert.match(a.coverage,/not a live PCB feed/);
  const b=officialHistoricalTable('2019','3150');assert.equal(b.groups[0].rows[0][9],'0.828');assert.equal(officialHistoricalTable('2024','3150'),null);assert.equal(officialHistoricalTable('2025','7492'),null);
 });
+test('archive fixtures reject other series and preserve chronological order',async()=>{
+ const {parseArchiveMatches}=await import('../src/competition-archives.js');
+ const row=(seriesId,matchId,startDate)=>({matchInfo:{seriesId,matchId,startDate,team1:{teamName:'One'},team2:{teamName:'Two'},status:'One won'}});
+ const rows=parseArchiveMatches(page({items:[row(7607,2,200),row(7607,1,100),row(999,3,50)]}),'7607');
+ assert.deepEqual(rows.map(r=>r.matchId),['1','2']);assert.equal(rows[0].detail,'/cb/match/1');
+ assert.throws(()=>parseArchiveMatches(page({items:[row(999,1,100)]}),'7607'));
+});
