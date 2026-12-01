@@ -1,3 +1,4 @@
+import { currentBattingTeamId } from './batting-side.js';
 // Normalizers: turn raw upstream payloads into the unified CricketAPI shapes.
 // Every mapping is either fixture-verified (tests/fixtures) or code-observed
 // in public scrapers — provenance is documented in docs/REVERSE-ENGINEERING.md.
@@ -144,6 +145,7 @@ export function normalizeModernMatchInfo(info, matchScore, extra = {}) {
     status,
     category,
     live: category === 'live',
+    battingTeamId: currentBattingTeamId(info.currBatTeamId, [{id:t1.teamId},{id:t2.teamId}], category === 'live', `${state} ${status}`),
     startDate: info.startDate ? Number(info.startDate) : null,
     endDate: info.endDate ? Number(info.endDate) : null,
     venue: {

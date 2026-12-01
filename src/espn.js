@@ -1,3 +1,4 @@
+import { currentBattingTeamId } from './batting-side.js';
 import { overObservations } from './over-observations.js';
 import { oversPageUrl, parseOversComparison } from './cricinfo-pages.js';
 import { teamAssets } from './team-assets.js';
@@ -45,6 +46,8 @@ export function normalizeEspnEvent(event, league = {}) {
         target: current ? Number(ctx[5]) : null, ballLimit: current ? Number(ctx[4]) * 6 : null };
     }));
   if (!scores.length) for (const c of competitors) if (c.score) scores.push({ teamId: team(c).id || null, team: team(c).short, score: text(c.score), overs: '' });
+  const activeSides = competitors.filter(c => (c.linescores || []).some(i => i.isBatting === true && (i.isCurrent === 1 || i.isCurrent === true)));
+  const battingTeamId = currentBattingTeamId(activeSides.length === 1 ? team(activeSides[0]).id : null, [team1,team2], state === 'in', `${status.type?.description || ''} ${status.summary || ''}`);
   const venue = comp.venue || event.venue || {};
   const leagueId = text(league.id || event.league?.id || event.links?.map((l) => l.href?.match(/series\/(\d+)/)?.[1]).find(Boolean));
   return {
@@ -55,6 +58,7 @@ export function normalizeEspnEvent(event, league = {}) {
     stateTitle: text(status.type?.description), format: text(event.class?.generalClassCard),
     startDate: timestamp(event.date || event.startDate), endDate: timestamp(event.endDate),
     venue: { ground: text(venue.fullName || event.location), city: text(venue.address?.city), country: text(venue.address?.country), capacity: venue.capacity ?? null },
+    battingTeamId,
     scores: scores.sort((a,b) => (a.inningsId || 0) - (b.inningsId || 0)),
     playerOfTheMatch: (status.featuredAthletes || []).filter((a) => a.abbreviation === 'POTM').map((a) => a.athlete?.displayName || a.athlete?.name),
     matchAwards: (status.featuredAthletes || []).filter(a => a.abbreviation === 'POTM').map(a => ({ playerId: a.athlete?.id ? String(a.athlete.id) : null, name: text(a.athlete?.displayName || a.athlete?.name) })).filter(a => a.name),
