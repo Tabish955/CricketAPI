@@ -54,3 +54,30 @@ export function officialHistoricalTable(year,id){
  if(!snapshot||snapshot.year!==String(year))return null;
  return {seriesId:String(id),name:snapshot.name,groups:[{name:'Teams',columns:[...snapshot.columns],rows:snapshot.rows.map(r=>[...r])}],sourceUrl:snapshot.sourceUrl,sourceProvider:'pcb',snapshotVerifiedOn:snapshot.snapshotVerifiedOn,coverage:'Verified historical snapshot of the official PCB table for this completed season. Cricbuzz currently publishes no table; this is not a live PCB feed.'};
 }
+
+/** Discover historical fixtures from the selected season, never sidebar cards. */
+export function parseArchiveMatches(html, id) {
+ const wrappers=findPageObjects(html,v=>v.matchInfo && String(v.matchInfo.seriesId)===String(id));
+ const matches=new Map();
+ for(const wrapper of wrappers){
+  const info=wrapper.matchInfo;
+  if(!/^\d{1,12}$/.test(String(info.matchId)) || !info.team1 || !info.team2)continue;
+  matches.set(String(info.matchId),{
+   matchId:String(info.matchId),seriesId:String(id),matchDesc:clean(info.matchDesc),format:clean(info.matchFormat),
+   team1:clean(info.team1.teamName),team2:clean(info.team2.teamName),status:clean(info.status),
+   startDate:info.startDate && Number.isFinite(Number(info.startDate))?Number(info.startDate):null,
+   venue:clean(info.venueInfo?.ground),detail:`/cb/match/${info.matchId}`
+  });
+ }
+ if(!matches.size)throw new UpstreamError('No identity-verified fixtures published for this archive season',{status:502});
+ return [...matches.values()].sort((a,b)=>(a.startDate??Infinity)-(b.startDate??Infinity));
+}
+export async function getArchiveMatches(year,id){
+ const archive=await getArchive(year);const entry=archive.data.competitions.find(c=>c.id===String(id));
+ if(!entry)throw new UpstreamError('Competition not present in the selected archive year',{status:404});
+ return cached(`archive:cb:matches:${year}:${id}`,3600,async()=>{
+  const upstream=entry.sourceUrl;const {text}=await fetchText(upstream,{headers:CRICBUZZ_HTML_HEADERS,retries:0,timeoutMs:10000});
+  const matches=parseArchiveMatches(text,id);
+  return {data:{seriesId:String(id),archiveYear:String(year),name:entry.name,count:matches.length,matches,sourceUrl:upstream},meta:{source:'live',upstream,fetchedAt:new Date().toISOString()}};
+ });
+}

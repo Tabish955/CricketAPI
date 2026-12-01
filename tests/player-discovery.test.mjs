@@ -84,3 +84,8 @@ test('autocomplete transport accepts observed no-hit shape, rejects malformed pa
     }
   } finally { globalThis.fetch = original; cacheClear(); }
 });
+test('one alias-search outage does not suppress a verified alternative exact-name/DOB hit',async()=>{
+ const identity={...player,shortName:'A Different Alias'};
+ const r=await discoverCricbuzzProfile(identity,async name=>{if(name===identity.shortName)throw Error('outage');return {data:[hit]}});
+ assert.equal(r.link.cricbuzzId,'12086');
+});

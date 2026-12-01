@@ -1,6 +1,6 @@
 import { enrichMatchInformation } from './detail-enrichment.js';
 import {readMatchPage} from './cricbuzz-match-pages.js';
-import {getArchive,getArchiveTable} from './competition-archives.js';
+import {getArchive,getArchiveTable,getArchiveMatches} from './competition-archives.js';
 import {getRankings} from './rankings.js';
 import {getCrexMatchBundle, getCrexScorecard} from './crex-detail.js';
 import { getMatchInventory } from './match-inventory.js';
@@ -596,6 +596,8 @@ export async function handler(req, res) {
 
     const cbAnalytics=path.match(/^\/cb\/match\/(\d{1,12})\/analytics$/);
     if(cbAnalytics){const r=await readMatchPage(cbAnalytics[1],'commentary');return send(res,200,{success:true,result:r.data.analytics,meta:{source:r.meta}});}
+    const archiveMatches=path.match(/^\/competitions\/cb\/(\d{1,12})\/matches$/);
+    if(archiveMatches){const r=await getArchiveMatches(q.get('year'),archiveMatches[1]);return send(res,200,{success:true,result:r.data,meta:{source:r.meta}});}
     const archiveTable=path.match(/^\/competitions\/cb\/(\d{1,12})\/standings$/);
     if(archiveTable){const r=await getArchiveTable(q.get('year'),archiveTable[1]);return send(res,200,{success:true,result:r.data,meta:{source:r.meta}});}
     const archive=path.match(/^\/competitions\/archive\/(\d{4})$/);

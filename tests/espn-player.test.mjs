@@ -76,3 +76,9 @@ test('HTTP profile fixture uses exact ID, no-store and nullable career, never ge
   const invalid = await call('/espn/player/0');
   assert.equal(invalid.status, 404);
 });
+test('verified Cricbuzz career fallback fills missing styles without replacing ESPN personal values',()=>{
+ const p=normalizeEspnPlayer(raw,'253802');p.personalInfo.bowlingStyle=null;p.personalInfo.battingStyle='Published ESPN style';
+ const donor=cb();donor.personalInfo.bowlingStyle='Published CB bowling style';donor.personalInfo.battingStyle='Other batting style';
+ assert.equal(attachReviewedCareer(p,donor,playerProfileLinks['253802']),true);
+ assert.equal(p.personalInfo.bowlingStyle,'Published CB bowling style');assert.equal(p.personalInfo.battingStyle,'Published ESPN style');
+});
