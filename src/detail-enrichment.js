@@ -33,7 +33,7 @@ export function fillMissingInformation(primary, secondary) {
     for (const key of keys) {
       const value = secondary[section]?.[key];
       if (section === 'officials' && ['umpires','umpire1','umpire2'].includes(key)
-        && [data.officials?.umpire1, data.officials?.umpire2, ...(data.officials?.umpires || [])].some(v => !missing(v))) continue;
+        && [primary.officials?.umpire1, primary.officials?.umpire2, ...(primary.officials?.umpires || [])].some(v => !missing(v))) continue;
       const absent = missing(data[section]?.[key]) || (key === 'capacity' && !(Number(data[section]?.[key]) > 0));
       if (absent && !missing(value) && (!Array.isArray(value) || value.length) && (key !== 'capacity' || Number(value) > 0)) {
         data[section] = { ...data[section], [key]: value }; filled.push(`${section}.${key}`);
