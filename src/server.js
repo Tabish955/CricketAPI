@@ -1,3 +1,4 @@
+import { enrichMatchInformation } from './detail-enrichment.js';
 import {readMatchPage} from './cricbuzz-match-pages.js';
 import {getArchive,getArchiveTable} from './competition-archives.js';
 import {getRankings} from './rankings.js';
@@ -249,10 +250,11 @@ async function handleMatchDetail(req, res, origin, matchId, q) {
     return fail(res, 502, { message: 'all match-detail sources failed', upstreamErrors: errors });
   }
 
+  const enriched = await enrichMatchInformation(detail, 'cb');
   send(res, 200, {
     success: true,
-    result: { found: true, match: { ...detail, ...linkSet(origin, matchId) } },
-    meta: { dataMode: DATA_MODE, source: meta, errors: errors.length ? errors : undefined },
+    result: { found: true, match: { ...enriched.data, ...linkSet(origin, matchId) } },
+    meta: { dataMode: DATA_MODE, source: meta, enrichment: enriched.meta, errors: errors.length ? errors : undefined },
   });
 }
 
@@ -640,6 +642,10 @@ export async function handler(req, res) {
           result = r.data;
         } else {
           r = await getEspnMatch(q.get('league'), match[1], q.get('date'), match[2] === 'squads');
+          if (!match[2]) {
+            const enriched = await enrichMatchInformation(r.data, 'espn');
+            r = { ...r, data: enriched.data, meta: { ...r.meta, enrichment: enriched.meta } };
+          }
           result = match[2] === 'squads' ? { matchId: match[1], teams: normalizeEspnSquads(r.data.teams) }
             : { found: true, match: { ...r.data, ...linkSet(origin, match[1], r.data) } };
         }
