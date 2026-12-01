@@ -1,3 +1,5 @@
+import {getIndependentMatches} from './archive-matches.js';
+import {getWinProbability} from './win-probability.js';
 import {getArchiveDatasets} from './archive-datasets.js';
 import { enrichMatchInformation } from './detail-enrichment.js';
 import {readMatchPage} from './cricbuzz-match-pages.js';
@@ -596,6 +598,10 @@ export async function handler(req, res) {
       return send(res, 200, { success: true, result: { found: r.data.found, player: r.data }, meta: { dataMode: DATA_MODE, source: r.meta } });
     }
 
+    const probability=path.match(/^\/(cb|espn)\/match\/(\d{1,12})\/win-probability$/);
+    if(probability){const r=await getWinProbability(probability[1],probability[2],q.get('league'));return send(res,200,{success:true,result:r.data,meta:{source:r.meta}});}
+    const independent=path.match(/^\/competitions\/cricsheet\/([a-z0-9_]{1,80})\/matches$/);
+    if(independent){const r=await getIndependentMatches(independent[1],{year:q.get('year'),q:q.get('q')||'',page:q.get('page')||'1'});return send(res,200,{success:true,result:r.data,meta:{source:r.meta}});}
     const cbAnalytics=path.match(/^\/cb\/match\/(\d{1,12})\/analytics$/);
     if(cbAnalytics){const r=await readMatchPage(cbAnalytics[1],'commentary');return send(res,200,{success:true,result:r.data.analytics,meta:{source:r.meta}});}
     const archiveMatches=path.match(/^\/competitions\/cb\/(\d{1,12})\/matches$/);
