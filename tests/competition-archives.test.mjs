@@ -24,3 +24,14 @@ test('archive fixtures reject other series and preserve chronological order',asy
  assert.deepEqual(rows.map(r=>r.matchId),['1','2']);assert.equal(rows[0].detail,'/cb/match/1');
  assert.throws(()=>parseArchiveMatches(page({items:[row(999,1,100)]}),'7607'));
 });
+test('all cricket archive categories are discoverable and U19 never becomes senior World Cup',async()=>{
+ const {archiveCategory}=await import('../src/archive-category.js');
+ for(const [name,category] of [['ICC World Cup 2023','international'],['England tour of India','international'],['Asia Cup Emerging Teams','emerging'],['England Lions tour of Australia','emerging'],['ICC Under-19 World Cup','u19'],['Caribbean Premier League','leagues'],['Ranji Trophy','domestic'],['Quaid-e-Azam Trophy','domestic'],['Unclassified Exhibition','other']])assert.equal(archiveCategory(name),category);
+});
+test('bounded year-range discovery preserves international, U19 and domestic rows and reports failures',async()=>{
+ const {getArchiveRange}=await import('../src/competition-archives.js');
+ const result=await getArchiveRange('2022','2024',async year=>{if(year==='2023')throw Error('outage');return {data:{competitions:[{id:year,year,name:year==='2024'?'Under-19 World Cup':'Ranji Trophy'}]}}});
+ assert.equal(result.data.competitions.length,2);assert.equal(result.meta.partial,true);assert.deepEqual(result.data.failures,[{year:'2023',error:'Archive year unavailable'}]);
+ await assert.rejects(()=>getArchiveRange('2000','2024'),/three/);
+ await assert.rejects(()=>getArchiveRange('2024','2024',async()=>{throw Error('outage')}),/unavailable/);
+});

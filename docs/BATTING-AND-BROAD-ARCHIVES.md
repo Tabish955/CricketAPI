@@ -1,0 +1,9 @@
+# Batting-side display and broad archive discovery
+
+`battingTeamId` is an additive nullable provider-local ID. Cricbuzz list `currBatTeamId`, available detail/miniscore fields, and ESPN uniquely current batting linescores supply it. It is never guessed from score magnitude, innings order, toss or team name. Known completed and interruption states suppress the active indicator. A missing signal remains null. The website highlights the exact matching team with a left border, contrasting background and visible “Batting” label on match cards and the match header. It also suppresses result/break/interruption states independently.
+
+Archives retain all published competition types, not only franchise leagues. Each discovered competition now has a title-inferred category: international, emerging/A, U19, leagues, domestic, other. U19 and representative title rules precede senior tournament rules. These are browsing aids, not official classifications; ambiguous titles remain accessible under All cricket.
+
+`GET /competitions/archive?from=YYYY&to=YYYY` searches up to three consecutive years concurrently. It preserves each competition's archive year, reports unavailable years, and fails if every year fails. Existing year routes, exact season checks, match links and points-table checks are unchanged. The website offers category filters plus optional previous-two-year discovery, retaining the selected competition's original year for its match and standings requests. Match lists remain usable independently of missing points tables. This is discovery expansion, not a promise of universal historical coverage.
+
+Validation includes active/mirrored ESPN innings, Cricbuzz current IDs, result/break/unknown-side suppression, classification across international tours/tournaments/emerging/U19/domestic/other, and bounded partial-outage year discovery. No new image assets are introduced.

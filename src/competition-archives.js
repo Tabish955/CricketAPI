@@ -1,3 +1,4 @@
+import {archiveCategory} from './archive-category.js';
 import {readFileSync} from 'node:fs';
 const pcbSnapshots=JSON.parse(readFileSync(new URL('./historical-pcb-tables.json',import.meta.url),'utf8'));
 import {findPageObjects} from './cricbuzz-page-state.js';
@@ -14,7 +15,7 @@ export function parseArchive(html,year){
  $('a[href]').each((_,node)=>{const a=$(node),m=(a.attr('href')||'').match(/^\/cricket-series\/(\d+)\/([a-z0-9-]+)\/matches\/?$/);
   if(!m||a.children('span').length<2)return;
   const name=clean(a.children('span').first().text());if(!name)return;
-  found.set(m[1],{provider:'cb',id:m[1],name,year:String(year),dates:clean(a.children('span').last().text()),path:`/cricket-series/${m[1]}/${m[2]}/points-table`,sourceUrl:BASE+a.attr('href')});
+  found.set(m[1],{provider:'cb',id:m[1],name,category:archiveCategory(name),year:String(year),dates:clean(a.children('span').last().text()),path:`/cricket-series/${m[1]}/${m[2]}/points-table`,sourceUrl:BASE+a.attr('href')});
  });
  if(!found.size)throw new UpstreamError('No archive entries found for this year; coverage is not confirmed',{status:502});
  return [...found.values()];
@@ -80,4 +81,16 @@ export async function getArchiveMatches(year,id){
   const matches=parseArchiveMatches(text,id);
   return {data:{seriesId:String(id),archiveYear:String(year),name:entry.name,count:matches.length,matches,sourceUrl:upstream},meta:{source:'live',upstream,fetchedAt:new Date().toISOString()}};
  });
+}
+
+/** Bounded multi-year discovery. Partial upstream failures remain explicit. */
+export async function getArchiveRange(from,to,read=getArchive){
+ const current=new Date().getUTCFullYear();
+ if(!/^\d{4}$/.test(String(from))||!/^\d{4}$/.test(String(to))||Number(from)<1800||Number(to)>current||Number(to)<Number(from)||Number(to)-Number(from)>2)throw new UpstreamError('Select between one and three archive years',{status:400});
+ const years=Array.from({length:Number(to)-Number(from)+1},(_,i)=>String(Number(to)-i));
+ const results=await Promise.allSettled(years.map(year=>read(year)));
+ const competitions=[],failures=[];
+ results.forEach((r,i)=>{if(r.status==='fulfilled')competitions.push(...r.value.data.competitions);else failures.push({year:years[i],error:'Archive year unavailable'});});
+ if(failures.length===years.length)throw new UpstreamError('All selected archive years are unavailable',{status:502});
+ return {data:{from:String(from),to:String(to),competitions,failures,coverage:'Published competitions across the selected years and all competition types. Category is a title-based browsing aid, not an official classification. Missing years are reported, never replaced.'},meta:{source:'live',years,partial:failures.length>0}};
 }
