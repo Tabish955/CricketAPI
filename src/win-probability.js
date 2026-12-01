@@ -1,4 +1,4 @@
-import {normalizeEspnEvent} from './espn.js';
+import {fetchEspnHeader,normalizeEspnEvent} from './espn.js';
 import {loadCricbuzzPublicInventory} from './cricbuzz-public.js';
 import {counterpartMatches} from './detail-enrichment.js';
 import {fetchJson,UpstreamError} from './http.js';
@@ -52,7 +52,14 @@ export async function getWinProbability(provider,matchId,league){
   let current=(provider==='cb'?normalizeCbProbability:normalizeEspnProbability)(json,matchId);
   if(provider==='espn'&&!current){
    try{
-    const primary=normalizeEspnEvent(json.header,{id:league});
+    let primary=normalizeEspnEvent(json.header,{id:league});
+    // Summary headers may omit class/format; corroborate with the same ESPN
+    // event in its published current header, never infer format from league.
+    if(!primary.format){
+     const header=await fetchEspnHeader('live');
+     const same=header.data.filter(m=>String(m.matchId)===String(matchId)&&String(m.series?.id)===String(league));
+     if(same.length===1)primary=same[0];
+    }
     const inventory=await cached('probability:cb:inventory',30,()=>loadCricbuzzPublicInventory('live'));
     const candidates=inventory.data.filter(m=>counterpartMatches(primary,m));
     if(candidates.length===1){
