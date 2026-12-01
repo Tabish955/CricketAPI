@@ -10,6 +10,8 @@ const m = (source, id = "42", category = "live") => ({
   source,
   matchId: id,
   category,
+  team1: {name: source === "cricbuzz-modern" ? "India Women U19" : "County One"},
+  team2: {name: source === "cricbuzz-modern" ? "England Women U19" : "County Two"},
 });
 test("union preserves provider namespaces, ignores duplicates and reports failures", () => {
   const r = mergeInventories(
@@ -27,7 +29,7 @@ test("union preserves provider namespaces, ignores duplicates and reports failur
     ],
     "live",
   );
-  assert.equal(r.data.length, 3);
+  assert.equal(r.data.length, 2);
   assert.equal(r.meta.providers[3].available, false);
   assert.throws(
     () => mergeInventories([{ provider: "cb", error: Error("down") }], "live"),

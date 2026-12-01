@@ -4,7 +4,6 @@ import {loadCricbuzzPublicInventory} from './cricbuzz-public.js';
 import { verifiedCricbuzzPortrait } from './player-portrait.js';
 import { parseCareerTables, parseProfileBiography, profileNameFromTitle, profilePublishedIdentity, profilePortraitCandidate } from './player-career.js';
 import { searchCricbuzzPlayers } from './player-discovery.js';
-import { getCrexMatches } from './crex.js';
 import { fetchEspnHeader } from './espn.js';
 // Upstream providers. Each function returns { data, meta } where meta describes
 // provenance: source (live|fixture), upstream URL, and substitution flags.
@@ -107,8 +106,7 @@ export async function getCricbuzzMatches(kind = 'live') {
             const result = await fetchEspnHeader(route);
             return { ...result, meta: { ...result.meta, upstreamErrors: [cbError.message, ciError.message] } };
           } catch (espnError) {
-            const result = await getCrexMatches(route);
-            return { ...result, meta: { ...result.meta, upstreamErrors: [cbError.message, ciError.message, espnError.message] } };
+            throw new UpstreamError('Cricbuzz, Cricinfo and ESPN lists unavailable; CREX fallback disabled', { url, cause: espnError });
           }
         }
       }

@@ -51,5 +51,5 @@ test('ambiguous doubleheaders and same-provider IDs are not suppressed',()=>{
 });
 test('combined list keeps unmatched coverage and diagnostics when a provider fails',()=>{
  const result=mergeInventories([{provider:'cb',result:{data:[cb]}},{provider:'espn',error:Error('down')},{provider:'crex',result:{data:[crex,fixture('crex','unique',{team1:{name:'Other Club'}})]}}],'live');
- assert.equal(result.data.length,2);assert.equal(result.data[0],cb);assert.equal(result.meta.providers[1].available,false);assert.equal(result.meta.deduplication.suppressed,1);
+ assert.equal(result.data.length,1);assert.equal(result.data[0],cb);assert.equal(result.meta.providers[1].available,false);assert.equal(result.meta.selection.crex,'excluded');
 });

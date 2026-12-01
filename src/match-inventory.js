@@ -1,17 +1,16 @@
-import { deduplicateFixtures, providerNamespace } from './fixture-deduplication.js';
+import { selectInventorySources } from './inventory-policy.js';
+import { providerNamespace } from './fixture-deduplication.js';
 import { loadCricbuzzPublicInventory } from './cricbuzz-public.js';
 import { cached } from "./cache.js";
 import {
   DATA_MODE,
   BASES,
   CRICBUZZ_API_HEADERS,
-  CRICINFO_HEADERS,
 } from "./config.js";
 import { fetchJson, UpstreamError } from "./http.js";
-import { getCricbuzzMatches, cricinfoMatch } from "./providers.js";
+import { getCricbuzzMatches } from "./providers.js";
 import { fetchEspnHeader, getEspnSeries, normalizeEspnEvent } from "./espn.js";
 import { normalizeTypeMatches } from "./normalize.js";
-import { getCrexMatches } from "./crex.js";
 const HEADER =
   "https://site.api.espn.com/apis/personalized/v2/scoreboard/header?sport=cricket&region=us&lang=en&tz=UTC";
 const namespace = providerNamespace;
@@ -40,15 +39,15 @@ export function mergeInventories(results, kind) {
     throw new UpstreamError("All match inventories unavailable", {
       status: 502,
     });
-  const selected = deduplicateFixtures([...matches.values()], kind);
+  const selected = selectInventorySources([...matches.values()]);
   return {
     data: selected.matches,
     meta: {
       source: DATA_MODE === "fixtures" ? "fixture" : "live",
       providers,
-      deduplication: { priority: ['espn', 'cricinfo', 'cb', 'crex'], suppressed: selected.suppressed },
+      selection: { international: 'cb', domestic: 'espn', crex: 'excluded', excluded: selected.excluded },
       coverage:
-        "All available inventories collected; corroborated duplicates select ESPN/Cricinfo, then Cricbuzz, then CREX. Ambiguous fixtures remain separate. Selected records retain their own provider IDs, scores and links; detail availability varies.",
+        "Cricbuzz supplies international and national representative fixtures; ESPN supplies domestic and franchise fixtures. CREX is excluded. No cross-provider fallback: unavailable designated-provider coverage may be absent. Provider diagnostics describe retrieval, not guaranteed coverage.",
     },
   };
 }
@@ -133,23 +132,8 @@ export async function getMatchInventory(kind) {
                 meta: { source: "live" },
               };
             },
-            cricinfo: async () => {
-              const raw = (
-                await fetchJson(
-                  `${BASES.cricinfo}/v1/pages/matches/current?lang=en&latest=true`,
-                  { headers: CRICINFO_HEADERS, retries: 0, timeoutMs: 6000 },
-                )
-              ).json;
-              if (!Array.isArray(raw.matches))
-                throw Error("Invalid Cricinfo inventory");
-              return {
-                data: raw.matches.map(cricinfoMatch),
-                meta: { source: "live" },
-              };
-            },
             espn: () =>
               cached("inventory:espn-expanded", 15, () => loadEspnInventory()),
-            crex: () => getCrexMatches(kind),
           };
     const results = await Promise.all(
       Object.entries(sources).map(async ([provider, read]) => {

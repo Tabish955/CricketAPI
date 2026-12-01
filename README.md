@@ -75,7 +75,7 @@ $matches.result.matches | Select-Object matchId, teams, status, detail
 <img src="docs/media/api-architecture.svg" alt="Clients call the read-only router, then bounded fetch and cache helpers, then separate provider adapters. Fixture mode uses recorded inputs." width="1040" />
 
 - **Node HTTP and Vercel share a router.** `src/server.js` owns the routes; the `api/` entry points re-export its handler.
-- **Combined lists are not fallback-only lists.** `/matches/*` collects available inventories, deduplicates repeated provider IDs, then selects one complete record for corroborated cross-provider fixtures in ESPN/Cricinfo → Cricbuzz → CREX order. Ambiguous fixtures stay separate; partial provider failures remain visible. It never splices scores or guesses cross-provider IDs.
+- **Combined lists use designated sources.** `/matches/*` selects Cricbuzz for international and national representative fixtures (including women, youth, A, emerging and rising-star teams), and ESPN for domestic/franchise fixtures. CREX is not queried or selected. Missing designated-provider coverage is not silently replaced by another source; retrieval failures remain visible. IDs and scores are never spliced. See [source policy](docs/INVENTORY-SOURCE-POLICY.md).
 - **Caching stays internal.** Short-lived, per-instance caches and single-flight coalescing reduce upstream work; public JSON responses remain `Cache-Control: no-store`.
 - **Recordings stay explicit.** Live/auto requests never silently turn into fixture responses. Historical completed-season snapshots are separately attributed.
 
@@ -87,11 +87,11 @@ $matches.result.matches | Select-Object matchId, teams, status, detail
 
 | Endpoint | Returns |
 | :--- | :--- |
-| `/matches/live` · `/matches/recent` · `/matches/upcoming` | Combined available provider inventories, with provider-specific links |
+| `/matches/live` · `/matches/recent` · `/matches/upcoming` | Cricbuzz international/representative + ESPN domestic/franchise lists |
 | `/cb/live` · `/cb/recent` · `/cb/upcoming` | Compatibility lists with provider fallback behavior |
 | `/cb/search?q=Pakistan` | Search across Cricbuzz live/recent/upcoming inventory |
 | `/espn/live` · `/espn/recent` · `/espn/upcoming` | ESPN scoreboard lists |
-| `/crex/live` · `/crex/recent` · `/crex/upcoming` | CREX schedule lists |
+| `/crex/live` · `/crex/recent` · `/crex/upcoming` | Legacy opt-in CREX lists; excluded from automatic inventory |
 
 ### Match centres
 
